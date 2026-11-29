@@ -202,9 +202,11 @@ app-navbar {
     font-size: 1.15rem;
 }
 
-/* El logo original es azul: se lleva a la paleta salvia */
+/* El nuevo logo ya viene en la paleta salvia del tema */
 .nav-movil__brand img {
-    filter: hue-rotate(270deg) saturate(0.5) brightness(1.15);
+    width: auto;
+    height: 34px;
+    object-fit: contain;
 }
 
 .nav-movil__toggle {
@@ -245,7 +247,9 @@ app-navbar {
 }
 
 .oc-titulo img {
-    filter: hue-rotate(270deg) saturate(0.5) brightness(1.15);
+    width: auto;
+    height: 32px;
+    object-fit: contain;
 }
 
 .oc-grupo {
@@ -326,6 +330,23 @@ app-navbar {
         min-height: 64px;
     }
 }
+.oc-usuario{
+    margin: 0 0 0.5rem 1rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: aliceblue;
+    overflow-wrap: anywhere;
+}
+
+button.oc-link{
+    width: 100%;
+    background: none;
+    border: none;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
 
 /* Mostrar con mouse, solo en dispositivos que tengan hover */
 @media (hover: hover) {
@@ -347,20 +368,4 @@ app-navbar {
 }
 
 /* ---------- Cuenta: usuario y cerrar sesión ---------- */
-.oc-usuario{
-    margin: 0 0 0.5rem 1rem;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: aliceblue;
-    overflow-wrap: anywhere;
-}
-
-button.oc-link{
-    width: 100%;
-    background: none;
-    border: none;
-    text-align: left;
-    font: inherit;
-    cursor: pointer;
-}
 

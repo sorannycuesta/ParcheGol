@@ -25,7 +25,6 @@ const LINKS_BASE = [
     { href: "index.html",          icono: "fa-house",        label: "Inicio" ,  descripcion: "Vuelve a la página principal"},
     { href: "sobre-nosotros.html", icono: "fa-users-rays",   label: "Sobre nosotros" ,  descripcion: "Conoce más sobre nosotros"},
     { href: "contactanos.html",    icono: "fa-address-book", label: "Contáctanos",  descripcion: "Aquí puedes contactarnos"},
-    { href: "index.html#listadoCanchas", icono: "fa-futbol", label: "Catálogo",     descripcion: "Ver todas las canchas disponibles"},
     { href: "reserva.html",        icono: "fa-calendar-check", label: "Reservas",   descripcion: "Reserva tu cancha"},
 ];
 
@@ -135,9 +134,9 @@ class AppNavbar extends HTMLElement {
 
     this.innerHTML = `
       <header class="nav-movil">
-        <div class="nav-movil__bar">
-          <a href="index.html" class="nav-movil__brand">
-            <img src="img/pelota-de-futbol.png" alt="Logo ParcheGol" width="36" height="36">
+        <div class="nav-movil__bar ">
+            <a href="index.html" class="nav-movil__brand ">
+            <img src="img/parchegol-icono.svg" alt="Logo ParcheGol">
             <span>ParcheGol</span>
           </a>
           <button class="nav-movil__toggle" type="button"
@@ -152,7 +151,7 @@ class AppNavbar extends HTMLElement {
            id="menuLateral" aria-labelledby="menuLateralLabel">
         <div class="offcanvas-header">
           <h2 class="oc-titulo" id="menuLateralLabel">
-            <img src="img/pelota-de-futbol.png" alt="" width="32" height="32">
+            <img src="img/parchegol-icono.svg" alt="">
             ParcheGol
           </h2>
           <button type="button" class="btn-close btn-close-white"
@@ -171,7 +170,7 @@ class AppNavbar extends HTMLElement {
                   <i class="fa-solid fa-circle-info"></i><span>Acerca de nosotros</span></a></li>
                 <li><a class="oc-link" href="contactanos.html" data-page="contactanos.html">
                   <i class="fa-solid fa-envelope"></i><span>Contáctanos</span></a></li>
-                <li><a class="oc-link" href="catalogo.html" data-page="catalogo.html">
+                <li><a class="oc-link" href="index.html#listadoCanchas" data-page="index.html#listadoCanchas">
                   <i class="fa-solid fa-futbol"></i><span>Catálogo de canchas</span></a></li>
                 <li><a class="oc-link" href="reserva.html" data-page="reserva.html">
                   <i class="fa-solid fa-calendar-check"></i><span>Reservas</span></a></li>
@@ -224,7 +223,7 @@ class AppFooter extends HTMLElement {
     <div class="container-foot">
       <div class="row-foot">
         <div class="col-foot" id="company">
-          <img src="img/pelota-de-futbol.png" alt="logo parcheGol" class="logo">
+          <img src="img/parchegol-logo.svg" alt="logo parcheGol" class="logo">
           <p>Conectamos a los amantes del fútbol con su pasión por el juego, facilitamos la prática del fútbol en los barrios. Reserva ahora!</p>
           <div class="copy">
             <p><small>&copy; 2026 ParcheGol. Todos los derechos reservados.
@@ -237,7 +236,7 @@ class AppFooter extends HTMLElement {
             <a class="foot-link" href="index.html">Home</a>
             <a class="foot-link" href="sobre-nosotros.html">Acerca de nosotros</a>
             <a class="foot-link" href="contactanos.html">Contactanos</a>
-            <a class="foot-link" href="catalogo.html">Catálogo</a>
+            <a class="foot-link" href="index.html#listadoCanchas">Catálogo</a>
           </div>
         </div>
         <div class="col-foot" id="contact">

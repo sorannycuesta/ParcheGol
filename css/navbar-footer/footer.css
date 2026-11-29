@@ -69,12 +69,13 @@ footer {
 
 .col-foot .logo {
     display: block;
-    width: 60px;
+    width: auto;
+    max-width: 100%;
     height: 60px;
     flex-shrink: 0;
-    margin-bottom: 12px;
-    /* El logo original es azul: se lleva a la paleta salvia */
-    filter: hue-rotate(270deg) saturate(0.5) brightness(1.15);
+    align-self: flex-start;
+    margin-bottom: 14px;
+    object-fit: contain;
 }
 
 .col-foot .copy {

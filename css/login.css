@@ -16,7 +16,12 @@
 }
 
 body {
-  background: linear-gradient(160deg, var(--admin-blue-dark) 0%, var(--admin-blue) 100%);
+  background:
+    linear-gradient(165deg,
+      rgba(18, 27, 61, 0.93) 0%,
+      rgba(27, 38, 79, 0.88) 55%,
+      rgba(18, 27, 61, 0.95) 100%),
+    url("../img/img2.jpg") center / cover fixed no-repeat;
   color: var(--admin-text);
   font-family: var(--admin-font-text);
 }
