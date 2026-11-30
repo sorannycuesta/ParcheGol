@@ -50,14 +50,16 @@
     <div class=" container py-lg-5">
       <div class=" row align-items-center g-5">
 
-        <!-- Columna izquierda: textos -->
-        <div class="  col-lg-6">
+        <!-- Columna izquierda: textos y saludo dinámico de usuario -->
+        <div class="col-lg-6">
           <span class="badge rounded-pill text-bg-info hero-badge mb-3">
             <i class="bi bi-circle-fill me-1"></i>Reservas en tiempo real
           </span>
           <h1 class="display-4 fw-bold">
-            Juega como en una <span class="hero-destacado text-info">noche de final</span>
+            Parche<span class="hero-accent">Gol</span>
           </h1>
+          <!-- Contenedor poblado desde main.js cuando hay sesión activa de usuario no administrador -->
+          <h2 id="saludoUsuarioHero" class="hero-bienvenida d-none" aria-live="polite"></h2>
           <p class="lead">
             Tu cancha, tu horario, sin llamadas. Elige tu cancha, fecha y hora, y asegura tu partido en segundos con
             ParcheGol.
@@ -70,7 +72,7 @@
           </ul>
         </div>
 
-        <!-- Columna derecha: formulario -->
+        <!-- Columna derecha: formulario de Reserva rápida -->
         <div class="  col-lg-6" id="buscador">
           <div class="  card widget-busqueda text  rounded-4">
             <div class="card-body p-4">
@@ -88,25 +90,21 @@
 
                   <div class="col-6">
                     <label for="fecha" class="form-label small text-uppercase">Fecha</label>
+                    <!-- Los límites min (hoy) y max (+29 días) se asignan desde main.js -->
                     <input type="date" id="fecha" name="fecha" class="form-control" required>
                   </div>
 
                   <div class="col-6">
                     <label for="hora" class="form-label small text-uppercase">Hora</label>
+                    <!-- Las franjas de 1 hora (09:00 a 20:00) se cargan desde main.js -->
                     <select id="hora" name="hora" class="form-select" required>
-                      <option value="" selected disabled>Elige hora</option>
-                      <option value="16:00">4:00 p. m.</option>
-                      <option value="17:00">5:00 p. m.</option>
-                      <option value="18:00">6:00 p. m.</option>
-                      <option value="19:00">7:00 p. m.</option>
-                      <option value="20:00">8:00 p. m.</option>
-                      <option value="21:00">9:00 p. m.</option>
+                      <option value="" selected disabled>Selecciona un horario</option>
                     </select>
                   </div>
 
                   <div class="col-12">
-                    <button type="submit" onclick="window.location.href='reserva.html'"
-                      class="btn btn-info btn-buscar btn-lg w-100 fw-semibold">
+                    <!-- El envío es gestionado por JS para guardar preselección y redirigir con parámetros -->
+                    <button type="submit" class="btn btn-info btn-buscar btn-lg w-100 fw-semibold">
                       Parchar ahora
                     </button>
                   </div>

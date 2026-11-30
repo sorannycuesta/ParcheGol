@@ -146,16 +146,15 @@ const Auth = (() => {
     return RUTAS[rol] ?? "index.html";
   }
 
-  // Después del login: si había una reserva pendiente va ahí (solo clientes), si no al destino del rol
+  // Después del login redirige al Index
   function redirigirSegunRol() {
-    const rol = obtenerRol();
-    if (!rol) {
-      window.location.href = "login.html";
-      return;
-    }
-    const pendiente = rol === ROL_CLIENTE ? tomarReservaPendiente() : null;
-    window.location.href = pendiente || rutaPorRol(rol);
+  if (!estaAutenticado()) {
+    window.location.href = "login.html";
+    return;
   }
+  sessionStorage.removeItem(CLAVE_PENDIENTE); // descarta la reserva pendiente
+  window.location.href = "index.html";
+}
 
   /* ---------- Guards de página ---------- */
 
@@ -182,7 +181,7 @@ const Auth = (() => {
   // Para login/registro: si ya hay sesión no tiene sentido mostrarlos
   function redirigirSiAutenticado() {
     if (estaAutenticado()) {
-      window.location.replace(rutaPorRol(obtenerRol()));
+      window.location.replace("index.html");
     }
   }
 

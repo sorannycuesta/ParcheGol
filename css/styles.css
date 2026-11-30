@@ -30,6 +30,27 @@ html {
     padding-bottom: 0rem !important;
 }
 
+/* Título estático ParcheGol y saludo dinámico para usuario no-admin */
+.hero-accent,
+.hero-bienvenida__nombre {
+    color: #A2C5AC;
+}
+
+.hero-bienvenida {
+    color: #ffffff;
+    font-family: var(--admin-font-title);
+    font-weight: 700;
+    font-size: clamp(1.45rem, 3vw, 2.35rem);
+    line-height: 1.15;
+    margin-top: 0.35rem;
+    margin-bottom: 0.9rem;
+}
+
+.hero-bienvenida__nombre {
+    display: block;
+    margin-top: 0.1rem;
+}
+
 
 /* boton Interactive Scroll Strip */
 /* 1. Entrada suave al cargar la página */

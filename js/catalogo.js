@@ -5,12 +5,47 @@ const contenedorCatalogo = document.getElementById("contenedorCatalogo");
 const estadoVacio = document.getElementById("estadoVacioCatalogo");
 const contadorCatalogo = document.getElementById("contadorCatalogo");
 
-// L Construye y guarda en localStorage la información completa de la cancha seleccionada
+// Obtiene nombre y teléfono del usuario autenticado cruzando sesionParcheGol con usuariosParcheGol
+function obtenerDatosUsuarioAutenticado() {
+  try {
+    const sesion = JSON.parse(localStorage.getItem("sesionParcheGol") || "null");
+    if (!sesion || typeof sesion !== "object") return {};
+
+    const usuarios = JSON.parse(localStorage.getItem("usuariosParcheGol") || "[]");
+    const registroUsuario = Array.isArray(usuarios)
+      ? usuarios.find(
+          (u) =>
+            (sesion.id && String(u.id) === String(sesion.id)) ||
+            (sesion.email &&
+              String(u.email || "").trim().toLowerCase() ===
+                String(sesion.email).trim().toLowerCase()) ||
+            (sesion.nombre &&
+              String(u.nombre || "").trim().toLowerCase() ===
+                String(sesion.nombre).trim().toLowerCase())
+        )
+      : null;
+
+    return {
+      nombreUsuario: String(
+        sesion.nombre || registroUsuario?.nombre || sesion.nombreUsuario || ""
+      ).trim(),
+      telefono: String(
+        sesion.telefono || registroUsuario?.telefono || registroUsuario?.celular || ""
+      ).trim(),
+    };
+  } catch {
+    return {};
+  }
+}
+
+// L Construye y guarda en localStorage la información completa de la cancha seleccionada y datos del usuario
 function guardarPreseleccion(cancha, extra = {}) {
   // Normaliza el horario desde disponibilidad o desde cancha.horario
   const horario = cancha.disponibilidad
     ? `${cancha.disponibilidad.horaInicio} - ${cancha.disponibilidad.horaFin}`
     : cancha.horario || "";
+  const datosUsuario = obtenerDatosUsuarioAutenticado();
+
   localStorage.setItem(CLAVE_PRESELECCION, JSON.stringify({
     canchaId: cancha.id,
     canchaTitulo: cancha.titulo,
@@ -20,6 +55,8 @@ function guardarPreseleccion(cancha, extra = {}) {
     canchaServicios: cancha.servicios || {},
     canchaPrecio: cancha.precio || 0,
     canchaImagen: cancha.imagen || "",
+    // L Incluye nombreUsuario y telefono del usuario autenticado si existe sesión
+    ...datosUsuario,
     // L Incorpora fecha y horaInicio cuando la selección viene desde Reserva rápida
     ...extra,
   }));
@@ -51,7 +88,7 @@ function cargarSelectReservaRapida(canchasGuardadas) {
       if (!canchaObj) return;
       const fecha = fechaRapida?.value || "";
       const hora = horaRapida?.value || "";
-      // Guarda cancha + fecha + hora y redirige a reserva.html con esos parámetros en la URL
+      // Guarda cancha + fecha + hora + datos de usuario y redirige a reserva.html con esos parámetros en la URL
       guardarPreseleccion(canchaObj, { fecha, horaInicio: hora });
       window.location.href = `reserva.html?cancha=${encodeURIComponent(canchaObj.id)}&fecha=${encodeURIComponent(fecha)}&hora=${encodeURIComponent(hora)}`;
     });
@@ -73,7 +110,7 @@ function cargarCatalogoPublico() {
   if (canchasGuardadas.length === 0) {
     contenedorCatalogo.innerHTML = "";
     if (estadoVacio) estadoVacio.style.display = "block";
-      return;
+    return;
   }
 
   if (estadoVacio) estadoVacio.style.display = "none";
@@ -118,8 +155,8 @@ function cargarCatalogoPublico() {
                 <i class="bi bi-geo-alt"></i> Ver mapa
               </a>
             </div>
-            <!-- [CAMBIO] Se agrega la clase btn-reservar-cancha para guardar los datos completos al hacer clic -->
-            <a href="reserva.html?cancha=${cancha.id}" class="btn btn-info fw-semibold px-4 text-dark btn-reservar-cancha">
+            <!-- L Enlace directo a reserva.html para llevar la cancha seleccionada y guardar preselección -->
+            <a href="reserva.html?cancha=${encodeURIComponent(cancha.id)}" class="btn btn-info fw-semibold px-4 text-dark btn-reservar-cancha">
               Reservar
             </a>
           </div>
@@ -127,7 +164,7 @@ function cargarCatalogoPublico() {
       </div>
     `;
 
-    // L Guarda la preselección de esta cancha al pulsar "Reservar" en su tarjeta
+    // L Guarda la preselección de esta cancha (y datos de usuario si hay sesión) al pulsar "Reservar" en su tarjeta
     col.querySelector(".btn-reservar-cancha")?.addEventListener("click", () => guardarPreseleccion(cancha));
 
     contenedorCatalogo.appendChild(col);

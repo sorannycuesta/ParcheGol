@@ -1,6 +1,10 @@
 // ---------- Sesión (main.js no depende de auth.js: lee la sesión directo) ----------
 const CLAVE_SESION = "sesionParcheGol";
 
+// Rango horario general para franjas de 1 hora (09:00 hasta última franja 20:00 - 21:00)
+const RANGO_HORARIO_RAPIDA = { minimo: "09:00", maximo: "20:00" };
+
+// Lee el objeto de sesión guardado en localStorage o devuelve null si no existe
 function sesionActual() {
     try {
         return JSON.parse(localStorage.getItem(CLAVE_SESION));
@@ -9,6 +13,7 @@ function sesionActual() {
     }
 }
 
+// Cierra la sesión activa usando Auth si existe o limpiando el almacenamiento local
 function cerrarSesionGlobal() {
     if (typeof Auth !== "undefined") {
         Auth.cerrarSesion();
@@ -19,24 +24,89 @@ function cerrarSesionGlobal() {
     }
 }
 
-// ---------- Sesión (main.js no depende de auth.js: lee la sesión directo) ----------
-const CLAVE_SESION = "sesionParcheGol";
-
-function sesionActual() {
-    try {
-        return JSON.parse(localStorage.getItem(CLAVE_SESION));
-    } catch {
-        return null;
-    }
+// Escapa caracteres especiales para evitar inyección HTML en el saludo del hero
+function escaparTextoHero(texto) {
+    return String(texto).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+    }[char]));
 }
 
-function cerrarSesionGlobal() {
-    if (typeof Auth !== "undefined") {
-        Auth.cerrarSesion();
-    } else {
-        localStorage.removeItem(CLAVE_SESION);
-        sessionStorage.removeItem("reservaPendienteParcheGol");
-        window.location.href = "index.html";
+// Muestra el saludo "Bienvenido / [Nombre]" debajo de ParcheGol solo para usuarios no administradores
+function renderizarSaludoHero() {
+    const saludoEl = document.getElementById("saludoUsuarioHero");
+    if (!saludoEl) return;
+
+    const sesion = sesionActual();
+    const rolNormalizado = String(sesion?.rol || "").trim().toLowerCase();
+    const nombreUsuario = String(
+        sesion?.nombre || sesion?.nombreUsuario || sesion?.usuario || ""
+    ).trim();
+
+    // Oculta el saludo si el usuario es administrador
+    const esAdmin =
+        rolNormalizado === "administrador" ||
+        rolNormalizado === "admin" ||
+        nombreUsuario.toLowerCase() === "admin";
+
+    if (!sesion || !nombreUsuario || esAdmin) {
+        saludoEl.innerHTML = "";
+        saludoEl.classList.add("d-none");
+        return;
+    }
+
+    saludoEl.innerHTML = `Bienvenido<span class="hero-bienvenida__nombre">${escaparTextoHero(nombreUsuario)}</span>`;
+    saludoEl.classList.remove("d-none");
+}
+
+// Calcula la fecha de hoy en formato YYYY-MM-DD según la zona horaria local
+function hoyLocalISO() {
+    const hoy = new Date();
+    const offset = hoy.getTimezoneOffset();
+    return new Date(hoy.getTime() - offset * 60000).toISOString().slice(0, 10);
+}
+
+// Calcula la fecha máxima permitida (hoy + 29 días) en formato YYYY-MM-DD
+function maxFechaLocalISO() {
+    const hoy = new Date();
+    const offset = hoy.getTimezoneOffset();
+    const localHoy = new Date(hoy.getTime() - offset * 60000);
+    localHoy.setUTCDate(localHoy.getUTCDate() + 29);
+    return localHoy.toISOString().slice(0, 10);
+}
+
+// Convierte una hora "HH:MM" a minutos desde las 00:00
+function horaAMinutosRapida(horaStr) {
+    const [h, m] = String(horaStr || "").split(":").map(Number);
+    if (Number.isNaN(h) || Number.isNaN(m)) return null;
+    return h * 60 + m;
+}
+
+// Convierte minutos desde las 00:00 al formato "HH:MM"
+function minutosAHoraRapida(totalMin) {
+    const h = String(Math.floor(totalMin / 60)).padStart(2, "0");
+    const m = String(totalMin % 60).padStart(2, "0");
+    return `${h}:${m}`;
+}
+
+// Puebla el select #hora de Reserva rápida con franjas de 1 hora ("09:00 - 10:00" hasta "20:00 - 21:00")
+function poblarFranjasReservaRapida(selectEl) {
+    if (!selectEl) return;
+    const inicioMin = horaAMinutosRapida(RANGO_HORARIO_RAPIDA.minimo);
+    const finMin = horaAMinutosRapida(RANGO_HORARIO_RAPIDA.maximo);
+    if (inicioMin === null || finMin === null) return;
+
+    selectEl.innerHTML = '<option value="" selected disabled>Selecciona un horario</option>';
+    for (let actual = inicioMin; actual <= finMin; actual += 60) {
+        const inicioStr = minutosAHoraRapida(actual);
+        const finStr = minutosAHoraRapida(actual + 60);
+        const opt = document.createElement("option");
+        opt.value = inicioStr;
+        opt.textContent = `${inicioStr} - ${finStr}`;
+        selectEl.appendChild(opt);
     }
 }
 
@@ -303,35 +373,49 @@ document.addEventListener("DOMContentLoaded", function () {
 })
 
 
-// L
+// Reserva rápida: aplica límites de 29 días, franjas de 1h (09:00 a 20:00) y redirige a reserva.html con parámetros
 document.addEventListener("DOMContentLoaded", () => {
   const formRapido = document.querySelector("#formReservaRapida");
+  const selectCancha = document.querySelector("#cancha");
   const inputFecha = document.querySelector("#fecha");
   const inputHora = document.querySelector("#hora");
 
   if (!formRapido) return;
 
+  // Restringe las fechas permitidas desde hoy hasta hoy + 29 días
   if (inputFecha) {
-    const hoy = new Date();
-    inputFecha.min = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000)
-      .toISOString()
-      .slice(0, 10);
+    inputFecha.min = hoyLocalISO();
+    inputFecha.max = maxFechaLocalISO();
   }
 
+  // Carga las franjas horarias de 09:00 a 20:00 en el selector de hora
+  poblarFranjasReservaRapida(inputHora);
+
+  // Guarda la preselección y redirige al instante a reserva.html con cancha, fecha y hora
   formRapido.addEventListener("submit", (e) => {
     e.preventDefault();
+    const canchaId = selectCancha?.value || "";
+    const fecha = inputFecha?.value || "";
+    const horaInicio = inputHora?.value || "";
+
     localStorage.setItem(
       "preseleccionReservaParcheGol",
       JSON.stringify({
         origen: "rapida",
-        canchaId: "",
-        fecha: inputFecha?.value || "",
-        horaInicio: inputHora?.value || "",
+        canchaId,
+        fecha,
+        horaInicio,
       })
     );
-    window.location.href = "reserva.html";
+
+    const params = new URLSearchParams();
+    if (canchaId) params.set("cancha", canchaId);
+    if (fecha) params.set("fecha", fecha);
+    if (horaInicio) params.set("hora", horaInicio);
+
+    const query = params.toString();
+    window.location.href = query ? `reserva.html?${query}` : "reserva.html";
   });
-});;
+});
 
-
-
+document.addEventListener("DOMContentLoaded", renderizarSaludoHero);
