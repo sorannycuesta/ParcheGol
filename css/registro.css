@@ -24,7 +24,7 @@
 
   /* Derivados para este formulario */
   --pg-fondo: linear-gradient(160deg, #121B3D 0%, #1B264F 55%, #1B264F 100%);
-  --pg-glass: rgba(135, 142, 153, .12);      /* misma superficie de los paneles de admin */
+  --pg-glass: rgba(18, 27, 61, .72);         /* vidrio marino sobre la foto de fondo */
   --pg-glass-blur: blur(16px);
   --pg-campo: rgba(27, 38, 79, .75);          /* fondo de los inputs */
   --pg-autofill: #1a244c;                    /* opaco: tapa el fondo claro del autocompletado de Chrome */
@@ -40,7 +40,12 @@
 body {
   font-family: var(--admin-font-text);
   color: var(--admin-text);
-  background: var(--pg-fondo);
+  background:
+    linear-gradient(165deg,
+      rgba(18, 27, 61, 0.93) 0%,
+      rgba(27, 38, 79, 0.88) 55%,
+      rgba(18, 27, 61, 0.95) 100%),
+    url("../img/img2.webp") center / cover fixed no-repeat;
 }
 
 section.container {

@@ -41,6 +41,15 @@ footer {
     margin: 0 auto;
 }
 
+/* En escritorio la sidebar queda fija al borde: se reserva su ancho
+   para que no tape el logo ni los enlaces del footer. */
+@media (min-width: 1024px) {
+    .container-foot {
+        padding-left: 80px;
+        padding-right: 80px;
+    }
+}
+
 .row-foot {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 165px 165px;
@@ -69,12 +78,13 @@ footer {
 
 .col-foot .logo {
     display: block;
-    width: 60px;
+    width: auto;
+    max-width: 100%;
     height: 60px;
     flex-shrink: 0;
-    margin-bottom: 12px;
-    /* El logo original es azul: se lleva a la paleta salvia */
-    filter: hue-rotate(270deg) saturate(0.5) brightness(1.15);
+    align-self: flex-start;
+    margin-bottom: 14px;
+    object-fit: contain;
 }
 
 .col-foot .copy {

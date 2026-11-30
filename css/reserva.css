@@ -25,13 +25,13 @@ html {
     background-color: var(--admin-blue-dark);
 }
 
-body {
-    background: linear-gradient(
-        160deg,
-        #121B3D 0%,
-        #1B264F 60%,
-        #1B264F 100%
-    );
+body.pg-theme {
+    background:
+        linear-gradient(165deg,
+            rgba(18, 27, 61, 0.94) 0%,
+            rgba(27, 38, 79, 0.9) 55%,
+            rgba(18, 27, 61, 0.96) 100%),
+        url("../img/img2.webp") center / cover fixed no-repeat;
     color: var(--admin-text);
     font-family: var(--admin-font-text);
 }
@@ -264,5 +264,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
     .tarjeta {
         padding: 18px;
+    }
+}
+
+/* En escritorio la sidebar queda fija al borde: se reserva su ancho
+   para que no tape el formulario ni el listado de reservas. */
+@media (min-width: 1024px) {
+    main.container-fluid.px-4 {
+        padding-left: 5rem !important;
+        padding-right: 5rem !important;
     }
 }

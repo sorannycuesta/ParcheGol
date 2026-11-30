@@ -14,6 +14,11 @@ const textoSubmit = botonSubmit.textContent;
 let idEnEdicion = null;   // null = creando, con valor = editando esa cancha
 let imagenActual = null;  // imagen Base64 de la cancha que se edita
 
+// Mensajes y control para detectar canchas repetidas.
+const MENSAJE_IMAGEN = "Selecciona una imagen JPG, PNG o WEBP de máximo 5 MB.";
+const MENSAJE_IMAGEN_DUPLICADA = "Esta imagen ya está registrada en otra cancha. Elige una diferente.";
+let lecturaImagenId = 0;  // evita que una lectura vieja pise a la más reciente
+
 // Configuración del horario: cambia estos valores para ajustar
 // el rango permitido de apertura y cierre.
 const RANGO_HORARIO = {
@@ -69,7 +74,14 @@ let urlImagenSeleccionada = null;
 let siguienteId = 1;
 
 const campos = [
-  { el: elementos.titulo, validar: (valor) => regex.titulo.test(valor.trim()) },
+  {
+    el: elementos.titulo,
+    validar: (valor) => regex.titulo.test(valor.trim()) && !tituloDuplicado(valor),
+    mensajeInvalido: (valor) =>
+      regex.titulo.test(valor.trim()) && tituloDuplicado(valor)
+        ? "Ya existe una cancha con ese nombre. Usa otro."
+        : null,
+  },
   { el: elementos.descripcion, validar: (valor) => regex.descripcion.test(valor.trim()) },
   { el: elementos.categoria, validar: (valor) => regex.categoria.test(valor) },
   {
@@ -91,21 +103,83 @@ function esHoraValida(valor) {
   return regex.hora.test(valor) && valor >= RANGO_HORARIO.minimo && valor <= RANGO_HORARIO.maximo;
 }
 
-function mostrarEstadoCampo(campo, correcto) {
+// Lee las canchas guardadas. Se consulta localStorage para validar
+// contra lo que realmente está registrado, no solo contra la memoria.
+function canchasRegistradas() {
+  try {
+    const guardadas = JSON.parse(localStorage.getItem(CLAVE_CANCHA));
+    return Array.isArray(guardadas) ? guardadas : canchas;
+  } catch {
+    return canchas;
+  }
+}
+
+// Compara nombres sin distinguir mayúsculas, tildes ni espacios sobrantes.
+function normalizarTexto(texto) {
+  return String(texto ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLocaleLowerCase("es")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+function tituloDuplicado(valor) {
+  const titulo = normalizarTexto(valor);
+  if (!titulo) return false;
+
+  return canchasRegistradas().some(
+    (cancha) => cancha.id !== idEnEdicion && normalizarTexto(cancha.titulo) === titulo
+  );
+}
+
+function imagenDuplicada(imagenBase64) {
+  if (!imagenBase64) return false;
+
+  return canchasRegistradas().some(
+    (cancha) => cancha.id !== idEnEdicion && cancha.imagen === imagenBase64
+  );
+}
+
+function leerArchivoBase64(archivo) {
+  return new Promise((resolve, reject) => {
+    const lector = new FileReader();
+    lector.onload = (evento) => resolve(evento.target.result);
+    lector.onerror = () => reject(lector.error);
+    lector.readAsDataURL(archivo);
+  });
+}
+
+// El feedback base se guarda para poder restaurarlo cuando el error cambia.
+const mensajesBase = new WeakMap();
+
+function mostrarEstadoCampo(campo, correcto, mensaje) {
   const contenedor = campo.el.closest(".admin-field");
   campo.el.classList.toggle("is-valid", correcto);
   campo.el.classList.toggle("is-invalid", !correcto);
 
   if (contenedor) {
+    const feedbackInvalido = contenedor.querySelector(".invalid-feedback");
+    if (feedbackInvalido) {
+      if (!mensajesBase.has(feedbackInvalido)) {
+        mensajesBase.set(feedbackInvalido, feedbackInvalido.textContent.trim());
+      }
+      feedbackInvalido.textContent = !correcto && mensaje
+        ? mensaje
+        : mensajesBase.get(feedbackInvalido);
+      feedbackInvalido.classList.toggle("d-block", !correcto);
+    }
     contenedor.querySelector(".valid-feedback")?.classList.toggle("d-block", correcto);
-    contenedor.querySelector(".invalid-feedback")?.classList.toggle("d-block", !correcto);
   }
   return correcto;
 }
 
 function validarCampo(campo) {
   const correcto = campo.validar(campo.el.value);
-  return mostrarEstadoCampo(campo, correcto);
+  const mensaje = !correcto && typeof campo.mensajeInvalido === "function"
+    ? campo.mensajeInvalido(campo.el.value)
+    : null;
+  return mostrarEstadoCampo(campo, correcto, mensaje);
 }
 
 // Validación progresiva: valida al salir y revalida mientras se corrige.
@@ -157,11 +231,24 @@ function validarImagen() {
   archivo.size <= TAMANO_MAXIMO_IMAGEN
   );
 
+  feedbackInvalido.textContent = MENSAJE_IMAGEN;
   elementos.imagen.classList.toggle("is-valid", correcto);
   elementos.imagen.classList.toggle("is-invalid", !correcto);
   feedbackValido.classList.toggle("d-block", correcto);
   feedbackInvalido.classList.toggle("d-block", !correcto);
   return correcto;
+}
+
+function mostrarImagenDuplicada() {
+  const contenedor = elementos.imagen.closest(".admin-field");
+  const feedbackValido = contenedor.querySelector(".valid-feedback");
+  const feedbackInvalido = contenedor.querySelector(".invalid-feedback");
+
+  elementos.imagen.classList.remove("is-valid");
+  elementos.imagen.classList.add("is-invalid");
+  feedbackValido.classList.remove("d-block");
+  feedbackInvalido.textContent = MENSAJE_IMAGEN_DUPLICADA;
+  feedbackInvalido.classList.add("d-block");
 }
 
 function limpiarVistaPrevia() {
@@ -174,7 +261,8 @@ function limpiarVistaPrevia() {
   elementos.placeholderImagen.hidden = false;
 }
 
-elementos.imagen.addEventListener("change", () => {
+elementos.imagen.addEventListener("change", async () => {
+  const lecturaId = ++lecturaImagenId;
   limpiarVistaPrevia();
   const archivo = elementos.imagen.files[0];
     if (!archivo && idEnEdicion !== null) {
@@ -190,6 +278,13 @@ elementos.imagen.addEventListener("change", () => {
   elementos.vistaPrevia.src = urlImagenSeleccionada;
   elementos.vistaPrevia.hidden = false;
   elementos.placeholderImagen.hidden = true;
+
+  // La misma foto no puede repetirse en otra cancha: se compara el Base64.
+  const imagenBase64 = await leerArchivoBase64(archivo);
+  if (lecturaId !== lecturaImagenId) return;
+  if (imagenDuplicada(imagenBase64)) {
+    mostrarImagenDuplicada();
+  }
 });
 
 // Debe seleccionarse al menos un día.
@@ -555,7 +650,7 @@ function guardarDesdeFormulario(imagenBase64) {
   form.reset();
   limpiarTodo();
 }
-form.addEventListener("submit", (evento) => {
+form.addEventListener("submit", async (evento) => {
   // Evitamos que la página se recargue por defecto al enviar el formulario
   evento.preventDefault();
 
@@ -572,11 +667,15 @@ form.addEventListener("submit", (evento) => {
 
   // Con esto obtenemos el archivo de imagen que selecciono el usuario en el input
   const archivo = elementos.imagen.files[0];
-  
-    if (archivo) {
-    const lector = new FileReader();
-    lector.onload = (e) => guardarDesdeFormulario(e.target.result);
-    lector.readAsDataURL(archivo);
+
+  if (archivo) {
+    const imagenBase64 = await leerArchivoBase64(archivo);
+    if (imagenDuplicada(imagenBase64)) {
+      mostrarImagenDuplicada();
+      elementos.imagen.focus();
+      return;
+    }
+    guardarDesdeFormulario(imagenBase64);
   } else {
     guardarDesdeFormulario(imagenActual); // solo pasa al editar sin cambiar la foto
   }

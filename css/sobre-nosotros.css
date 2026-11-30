@@ -1,0 +1,629 @@
+/* ========================================
+   1. VARIABLES
+   Guía de estilo ParcheGol: misma paleta del panel de admin
+   (azul marino + verde salvia) y escala de espacios.
+======================================== */
+:root {
+    /* Paleta oficial (se apoya en el tema compartido) */
+    --color-1: var(--admin-blue-dark, #121B3D);   /* fondos oscuros */
+    --color-2: var(--admin-cyan, #A2C5AC);        /* acentos, íconos, líneas */
+    --color-3: var(--admin-text, #D3D5D4);        /* texto sobre oscuro, logo */
+    --color-4: var(--admin-cyan, #A2C5AC);        /* botones principales */
+    --color-5: var(--admin-blue, #1B264F);        /* hover de botones, bloques */
+
+    /* Superficies */
+    --fondo-noche: #121B3D;
+    --fondo-noche-alt: #1B264F;
+    --tarjeta-noche: var(--admin-soft, rgba(135, 142, 153, 0.12));
+    --tarjeta-noche-solida: rgba(27, 38, 79, 0.78);
+    --borde-noche: var(--admin-border, rgba(157, 181, 178, 0.3));
+    --texto-claro: var(--admin-text, #D3D5D4);
+
+    /* Derivados */
+    --color-suave: rgba(162, 197, 172, 0.12);
+    --color-texto: var(--admin-text, #D3D5D4);
+    --color-borde: var(--admin-border, rgba(157, 181, 178, 0.3));
+
+    /* Tipografía */
+    --fuente-titulos: var(--admin-font-title, "Bricolage Grotesque", sans-serif);
+    --fuente-texto: var(--admin-font-text, "Plus Jakarta Sans", sans-serif);
+
+    /* Escala de separaciones: 8, 16, 24, 32, 48 */
+    --esp-1: 8px;
+    --esp-2: 16px;
+    --esp-3: 24px;
+    --esp-4: 32px;
+    --esp-5: 48px;
+
+    /* Formas */
+    --radio-boton: 9px;
+    --radio-tarjeta: 18px;
+    --sombra: 0 8px 28px rgba(0, 0, 0, 0.2);
+
+    /* Medidas de contenido */
+    --ancho-contenido: 1140px;
+    --ancho-texto: 700px;
+    --altura-banner: 480px;
+
+    /* Para cuando exista el navbar fijo: ajustar esta altura
+       y descomentar la regla de "main" más abajo */
+    --altura-navbar: 72px;
+}
+
+/* ========================================
+   2. BASE
+======================================== */
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: var(--altura-navbar);
+    background-color: var(--fondo-noche);   /* evita destellos blancos al hacer scroll rápido */
+}
+
+body.pg-theme {
+    font-family: var(--fuente-texto);
+    font-size: 16px;
+    line-height: 1.5;
+    background:
+        linear-gradient(165deg,
+            rgba(18, 27, 61, 0.91) 0%,
+            rgba(27, 38, 79, 0.84) 55%,
+            rgba(18, 27, 61, 0.94) 100%),
+        url("../img/img3.webp") center / cover fixed no-repeat;
+    color: var(--texto-claro);
+}
+
+/* Ancho máximo del contenido (Bootstrap llega a 1320 en pantallas muy grandes) */
+.container {
+    max-width: var(--ancho-contenido);
+}
+
+h1,
+h2,
+h3,
+h4 {
+    font-family: var(--fuente-titulos);
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--color-3);
+}
+
+h1 {
+    font-size: 40px;
+}
+
+h2 {
+    font-size: 32px;
+}
+
+h3 {
+    font-size: 24px;
+}
+
+h4 {
+    font-size: 20px;
+}
+
+p {
+    max-width: var(--ancho-texto);
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--texto-claro);
+}
+
+small,
+.texto-pequeno {
+    font-size: 14px;
+}
+
+a {
+    color: var(--color-2);
+}
+
+a:hover {
+    color: var(--color-3);
+}
+
+/* Foco visible para teclado */
+:focus-visible {
+    outline: 2px solid var(--color-2);
+    outline-offset: 2px;
+}
+
+/* Si el navbar es position: fixed, descomentar:
+main {
+    padding-top: var(--altura-navbar);
+}
+*/
+
+/* ========================================
+   3. SECCIONES (ritmo vertical)
+   Cada sección maneja su propio espacio,
+   así navbar y footer nunca chocan con ellas.
+======================================== */
+.seccion {
+    padding-block: var(--esp-5);
+    background-color: transparent;
+}
+
+.seccion-suave {
+    background-color: rgba(135, 142, 153, 0.08);
+    border-block: 1px solid var(--borde-noche);
+}
+
+.encabezado-seccion {
+    margin-bottom: var(--esp-4);
+}
+
+.encabezado-seccion h2 {
+    margin-bottom: var(--esp-1);
+}
+
+.encabezado-seccion p {
+    margin-bottom: 0;
+    color: var(--admin-muted, #878E99);
+}
+
+.encabezado-con-controles {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--esp-2);
+}
+
+/* ========================================
+   4. HERO / BANNER (480px escritorio, 360px celular)
+   Degradé marino con acento salvia, como el hero de admin
+======================================== */
+.hero {
+    display: flex;
+    align-items: center;
+    min-height: var(--altura-banner);
+    /* Banner solo con colores, sin fotografía */
+    background:
+        radial-gradient(circle at 88% 18%, rgba(162, 197, 172, 0.18), transparent 52%),
+        linear-gradient(105deg, #121B3D 0%, #1B264F 55%, #121B3D 100%);
+    border-bottom: 1px solid var(--borde-noche);
+}
+
+.hero > .container {
+    width: 100%;
+}
+
+/* La sección de misión y visión */
+.hero + .seccion {
+    margin-top: 0;   /* antes dejaba ver el fondo de página; ahora todo es oscuro */
+}
+
+.etiqueta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--esp-1);
+    padding: var(--esp-1) var(--esp-2);
+    border: 1px solid var(--borde-noche);
+    border-radius: var(--radio-boton);
+    background-color: rgba(162, 197, 172, 0.16);
+    color: var(--color-2);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    margin-bottom: var(--esp-2);
+}
+
+.etiqueta-logo {
+    width: auto;
+    height: 20px;
+    object-fit: contain;
+}
+
+.hero-titulo {
+    color: var(--color-3);
+    margin-bottom: var(--esp-3);
+}
+
+/* Línea decorativa */
+.hero-titulo::after {
+    content: "";
+    display: block;
+    width: 64px;
+    height: 4px;
+    margin-top: var(--esp-2);
+    border-radius: 2px;
+    background-color: var(--color-2);
+}
+
+.hero-texto {
+    max-width: var(--ancho-texto);
+    margin-bottom: 0;
+    color: rgba(211, 213, 212, 0.9);
+}
+
+/* El logo nuevo es claro: necesita un panel oscuro para leerse */
+.hero-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 240px;
+    padding: var(--esp-3);
+    border-radius: var(--radio-tarjeta);
+    background-color: rgba(18, 27, 61, 0.55);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(162, 197, 172, 0.55);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+}
+
+.hero-logo-img {
+    max-height: 200px;
+    width: auto;
+}
+
+/* ========================================
+   5. MISIÓN Y VISIÓN
+======================================== */
+.tarjeta {
+    height: 100%;
+    padding: var(--esp-4);
+    border-radius: var(--radio-tarjeta);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+}
+
+.tarjeta-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radio-boton);
+    font-size: 24px;
+    margin-bottom: var(--esp-2);
+}
+
+.tarjeta-titulo {
+    margin-bottom: var(--esp-2);
+}
+
+.tarjeta p {
+    margin-bottom: 0;
+}
+
+/* Misión: vidrio oscuro con borde salvia */
+.tarjeta-mision {
+    background-color: var(--tarjeta-noche);
+    border: 1px solid var(--borde-noche);
+    box-shadow: var(--sombra);
+}
+
+.tarjeta-mision .tarjeta-icono {
+    background-color: rgba(162, 197, 172, 0.16);
+    color: var(--color-2);
+}
+
+/* Visión: bloque con acento salvia, para que siga destacando */
+.tarjeta-vision {
+    background: linear-gradient(135deg, rgba(162, 197, 172, 0.2) 0%, rgba(27, 38, 79, 0.72) 100%);
+    border: 1px solid rgba(162, 197, 172, 0.45);
+    box-shadow: var(--sombra);
+}
+
+.tarjeta-vision .tarjeta-titulo {
+    color: var(--color-3);
+}
+
+.tarjeta-vision p {
+    color: rgba(211, 213, 212, 0.92);
+}
+
+.tarjeta-vision .tarjeta-icono {
+    background-color: rgba(162, 197, 172, 0.22);
+    color: var(--color-2);
+}
+
+/* ========================================
+   6. VALORES
+======================================== */
+.valor {
+    position: relative;
+    height: 100%;
+    padding: var(--esp-3);
+    background-color: var(--tarjeta-noche);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--borde-noche);
+    border-radius: var(--radio-tarjeta);
+    box-shadow: var(--sombra);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.valor:hover {
+    transform: translateY(-4px);
+    border-color: rgba(162, 197, 172, 0.55);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
+}
+
+.valor-numero {
+    position: absolute;
+    top: var(--esp-3);
+    right: var(--esp-3);
+    font-family: var(--fuente-titulos);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: rgba(162, 197, 172, 0.5);
+}
+
+.valor-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radio-boton);
+    background-color: rgba(162, 197, 172, 0.16);
+    color: var(--color-2);
+    font-size: 24px;
+    margin-bottom: var(--esp-2);
+}
+
+.valor h3 {
+    font-size: 24px;
+    margin-bottom: var(--esp-1);
+}
+
+.valor p {
+    margin-bottom: 0;
+    color: var(--admin-muted, #878E99);
+}
+
+/* ========================================
+   7. EQUIPO: carrusel de tarjetas en profundidad
+   La tarjeta activa (--o: 0) va al centro;
+   las demás se corren, se achican y se oscurecen.
+======================================== */
+/* Esta sección vuelve al fondo plano del tema, sin fotografía */
+#equipo {
+    background: linear-gradient(160deg, #121B3D 0%, #1B264F 60%, #1B264F 100%);
+}
+
+.controles-carrusel {
+    display: flex;
+    gap: var(--esp-1);
+    flex-shrink: 0;
+}
+
+.boton-flecha {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radio-boton);
+    border: 1px solid var(--borde-noche);
+    background-color: transparent;
+    color: var(--color-2);
+    font-size: 18px;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.boton-flecha:hover {
+    background-color: var(--color-2);
+    border-color: var(--color-2);
+    color: var(--fondo-noche);
+}
+
+.equipo-escenario {
+    position: relative;
+    height: 600px;
+    overflow: hidden;
+    padding-top: var(--esp-2);
+    touch-action: pan-y;
+    user-select: none;
+    outline-offset: 4px;
+}
+
+/* Las tarjetas se superponen, por eso el fondo es sólido (no transparente) */
+.miembro {
+    --o: 0;
+    --a: 0;
+    position: absolute;
+    top: var(--esp-2);
+    left: 50%;
+    width: min(320px, 76vw);
+    height: 550px;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--tarjeta-noche-solida);
+    border: 1px solid var(--borde-noche);
+    border-radius: var(--radio-tarjeta);
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: var(--sombra);
+
+    transform: translateX(-50%) translateX(calc(var(--o) * 62%)) scale(calc(1 - var(--a) * 0.13));
+    z-index: calc(10 - var(--a));
+    transition: transform 0.55s cubic-bezier(0.22, 0.8, 0.28, 1),
+                border-color 0.3s ease,
+                box-shadow 0.3s ease;
+}
+
+/* Las que están muy lejos no se ven */
+.miembro.oculta {
+    visibility: hidden;
+}
+
+/* Antes aclaraba con blanco; ahora oscurece con el fondo de noche */
+.miembro::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: var(--fondo-noche);
+    opacity: calc(var(--a) * 0.5);
+    pointer-events: none;
+    transition: opacity 0.55s ease;
+}
+
+.miembro.activo {
+    cursor: default;
+    background-color:  rgba(27, 38, 79, 1);
+    border-color: rgba(162, 197, 172, 0.55);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
+}
+
+.miembro-foto {
+    flex: 0 0 auto;
+    display: block;
+    width: 190px;
+    height: 190px;
+    margin: var(--esp-3) auto 0;
+    object-fit: cover;
+    object-position: center 20%;   /* prioriza la parte de arriba: el rostro */
+    border-radius: var(--radio-tarjeta);
+    border: 1px solid var(--borde-noche);
+    filter: grayscale(0.7);
+    transition: filter 0.4s ease, border-color 0.3s ease;
+}
+
+.miembro.activo .miembro-foto {
+    filter: none;
+    border-color: var(--color-2);
+}
+
+.miembro-info {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    padding: var(--esp-2) var(--esp-3) var(--esp-3);
+}
+
+.miembro h3 {
+    font-size: 24px;
+    margin-bottom: 0;
+}
+
+.miembro-rol {
+    color: var(--color-2);
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: var(--esp-1);
+}
+
+.miembro-bio {
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: var(--esp-2);
+    color: var(--admin-muted, #878E99);
+}
+
+/* Botón: relleno 12×24, alto mínimo 44, esquinas 9 */
+.miembro-enlace {
+    align-self: flex-start;
+    margin-top: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--esp-1);
+    min-height: 44px;
+    padding: 12px 24px;
+    border-radius: var(--radio-boton);
+    background-color: var(--color-2);
+    color: var(--fondo-noche);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.5;
+    text-decoration: none;
+    transition: background-color 0.2s ease;
+}
+
+.miembro-enlace:hover {
+    background-color: var(--admin-accent, #9DB5B2);
+    color: var(--fondo-noche);
+}
+
+/* Solo se puede abrir el GitHub de la tarjeta del centro */
+.miembro:not(.activo) .miembro-enlace {
+    pointer-events: none;
+}
+
+/* Puntos de navegación */
+.equipo-puntos {
+    display: flex;
+    justify-content: center;
+    gap: var(--esp-1);
+    margin-top: var(--esp-3);
+}
+
+.equipo-puntos button {
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background-color: rgba(211, 213, 212, 0.25);
+    transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.equipo-puntos button.activo {
+    width: 32px;
+    background-color: var(--color-2);
+}
+
+/* ========================================
+   8. CELULARES
+======================================== */
+/* El gutter de 48px del hero desborda el container en pantallas pequeñas */
+@media (max-width: 991.98px) {
+    .hero .row.g-5 {
+        --bs-gutter-x: 1.5rem;
+    }
+}
+
+@media (max-width: 576px) {
+    h1 {
+        font-size: 32px;
+    }
+
+    .hero {
+        min-height: 360px;   /* si el contenido es más alto, el banner crece */
+    }
+
+    .hero-logo {
+        min-height: 160px;
+    }
+
+    .hero-logo-img {
+        max-height: 120px;
+    }
+
+    .tarjeta {
+        padding: var(--esp-3);
+    }
+
+    .equipo-escenario {
+        height: 650px;
+    }
+
+    .miembro {
+        height: 600px;
+    }
+
+    .miembro-foto {
+        width: 160px;
+        height: 160px;
+    }
+}
+
+/* ========================================
+   9. ACCESIBILIDAD: menos movimiento
+======================================== */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .valor,
+    .miembro,
+    .miembro::after,
+    .miembro-foto {
+        transition: none;
+    }
+}
