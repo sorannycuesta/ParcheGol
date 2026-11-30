@@ -99,6 +99,14 @@ body.pg-theme {
     color: var(--admin-muted);
 }
 
+/* Duración simple (sin recuadro, estilo limpio como el precio) alineada con el selector */
+.duracion-fija-box {
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    color: var(--admin-text);
+}
+
 /* ---------- Botón principal ---------- */
 
 .btn-neon {
@@ -266,7 +274,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
         padding: 18px;
     }
 }
-
 /* En escritorio la sidebar queda fija al borde: se reserva su ancho
    para que no tape el formulario ni el listado de reservas. */
 @media (min-width: 1024px) {
