@@ -52,7 +52,7 @@ body.pg-theme {
             rgba(18, 27, 61, 0.86) 0%,
             rgba(27, 38, 79, 0.76) 55%,
             rgba(18, 27, 61, 0.9) 100%),
-        url("../img/img1.jpg") center / cover fixed no-repeat;
+        url("../img/img1.webp") center / cover fixed no-repeat;
     color: var(--color-texto);
 }
 
@@ -91,7 +91,17 @@ body.pg-theme {
     letter-spacing: 2px;
 }
 
-/* En 320px la etiqueta se parte en dos líneas; se compacta para que quepa entera */
+.title {
+    font-family: var(--fuente-titulos);
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    color: var(--color-3);
+    font-weight: 700;
+    line-height: 1.05;
+    text-wrap: balance;
+}
+
+/* El .title base vive antes de este bloque para que el ajuste móvil
+   pueda sobrescribir su font-size (misma especificidad, más abajo gana). */
 @media (max-width: 360px) {
     .banner-etiqueta {
         padding: 6px 12px;
@@ -146,15 +156,6 @@ body.pg-theme {
     height: 50px;
     object-fit: contain;
     filter: hue-rotate(270deg) saturate(0.5) brightness(1.15);
-}
-
-.title {
-    font-family: var(--fuente-titulos);
-    font-size: clamp(2.5rem, 5vw, 4.5rem);
-    color: var(--color-3);
-    font-weight: 700;
-    line-height: 1.05;
-    text-wrap: balance;
 }
 
 .section-ac h2 {

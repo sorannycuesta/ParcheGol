@@ -42,14 +42,17 @@ body {
 .nav_flotante {
     position: fixed;
     top: 50%;
-    left: 20px;
+    /* Pegada al borde de la pantalla: sin la separación de 20px. */
+    left: 0;
     right: auto;
     transform: translateY(-50%);
     z-index: 1000;
-    padding: 12px 8px;
-    border-radius: 18px;
+    padding: 10px 6px;
+    /* Esquinas redondeadas solo del lado interior. */
+    border-radius: 0 18px 18px 0;
     background: var(--nav-surface);
     border: 1px solid var(--nav-border);
+    border-left: 0;
     box-shadow: var(--nav-shadow);
     backdrop-filter: blur(16px) saturate(140%);
     -webkit-backdrop-filter: blur(16px) saturate(140%);
@@ -62,7 +65,7 @@ body {
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
     z-index: 1000;
 }
 
@@ -150,10 +153,13 @@ body {
     border-radius: 12px;
 }
 
-/* Variante: la barra pasa al lado derecho */
+/* Variante: la barra pasa al lado derecho, también pegada al borde */
 .nav_flotante.derecha {
     left: auto;
-    right: 20px;
+    right: 0;
+    border-left: 1px solid var(--nav-border);
+    border-right: 0;
+    border-radius: 18px 0 0 18px;
     --desde: 20px 0; /* la animación de entrada llega desde la derecha */
 }
 
@@ -317,9 +323,29 @@ app-navbar {
     .offcanvas-backdrop {
         display: none !important;
     }
+
+    /* Reserva el ancho del riel para que no tape el contenido.
+       Se deja el mismo espacio a los dos lados para que también
+       funcione cuando la barra se mueve a la derecha. */
+    .container {
+        padding-left: 80px;
+        padding-right: 80px;
+    }
 }
 
 @media (max-width: 1023.98px) {
+    /* El sticky tiene que vivir en el <header> de la página: .nav-movil
+       está dentro de un header de 64px y no tiene espacio para pegarse. */
+    header:has(app-navbar) {
+        position: sticky;
+        top: 0;
+        z-index: 1030;
+    }
+
+    .nav-movil {
+        position: static;
+    }
+
     app-sidebar {
         display: none;
     }

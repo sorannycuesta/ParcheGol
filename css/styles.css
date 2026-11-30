@@ -11,7 +11,7 @@ html {
     background-color: var(--admin-blue-dark);
 }
 
-/* Portada: solo banner.jpg con un degradado marino encima.
+/* Portada: solo banner.webp (1920 px, ~250 KB) con un degradado marino encima.
    El resto del index se queda únicamente con el gradiente del tema. */
 #inicio {
     background-color: var(--admin-blue-dark);
@@ -20,7 +20,7 @@ html {
             rgba(18, 27, 61, 0.96) 0%,
             rgba(18, 27, 61, 0.9) 45%,
             rgba(18, 27, 61, 0.86) 100%),
-        url("../img/banner.jpg");
+        url("../img/banner.webp");
     background-repeat: no-repeat;
     background-position: center;
     background-size: auto, cover;

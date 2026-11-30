@@ -41,6 +41,15 @@ footer {
     margin: 0 auto;
 }
 
+/* En escritorio la sidebar queda fija al borde: se reserva su ancho
+   para que no tape el logo ni los enlaces del footer. */
+@media (min-width: 1024px) {
+    .container-foot {
+        padding-left: 80px;
+        padding-right: 80px;
+    }
+}
+
 .row-foot {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 165px 165px;

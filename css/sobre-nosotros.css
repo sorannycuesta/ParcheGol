@@ -68,7 +68,7 @@ body.pg-theme {
             rgba(18, 27, 61, 0.91) 0%,
             rgba(27, 38, 79, 0.84) 55%,
             rgba(18, 27, 61, 0.94) 100%),
-        url("../img/img3.jpg") center / cover fixed no-repeat;
+        url("../img/img3.webp") center / cover fixed no-repeat;
     color: var(--texto-claro);
 }
 
