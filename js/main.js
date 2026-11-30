@@ -19,6 +19,27 @@ function cerrarSesionGlobal() {
     }
 }
 
+// ---------- Sesión (main.js no depende de auth.js: lee la sesión directo) ----------
+const CLAVE_SESION = "sesionParcheGol";
+
+function sesionActual() {
+    try {
+        return JSON.parse(localStorage.getItem(CLAVE_SESION));
+    } catch {
+        return null;
+    }
+}
+
+function cerrarSesionGlobal() {
+    if (typeof Auth !== "undefined") {
+        Auth.cerrarSesion();
+    } else {
+        localStorage.removeItem(CLAVE_SESION);
+        sessionStorage.removeItem("reservaPendienteParcheGol");
+        window.location.href = "index.html";
+    }
+}
+
 // 1. Los datos de los botones viven en un array.
 //    Para agregar un botón nuevo, solo añades una línea aquí.
 const LINKS_BASE = [
@@ -279,4 +300,38 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     
-});
+})
+
+
+// L
+document.addEventListener("DOMContentLoaded", () => {
+  const formRapido = document.querySelector("#formReservaRapida");
+  const inputFecha = document.querySelector("#fecha");
+  const inputHora = document.querySelector("#hora");
+
+  if (!formRapido) return;
+
+  if (inputFecha) {
+    const hoy = new Date();
+    inputFecha.min = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
+  }
+
+  formRapido.addEventListener("submit", (e) => {
+    e.preventDefault();
+    localStorage.setItem(
+      "preseleccionReservaParcheGol",
+      JSON.stringify({
+        origen: "rapida",
+        canchaId: "",
+        fecha: inputFecha?.value || "",
+        horaInicio: inputHora?.value || "",
+      })
+    );
+    window.location.href = "reserva.html";
+  });
+});;
+
+
+

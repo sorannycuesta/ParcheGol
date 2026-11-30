@@ -25,6 +25,10 @@
   <script src="js/auth.js"></script>
   <script>Auth.protegerPagina();</script>
 
+  <!-- Guard: exige sesión (cliente o admin). Si no hay, guarda esta URL y manda a login -->
+  <script src="js/auth.js"></script>
+  <script>Auth.protegerPagina();</script>
+
   <script src="https://kit.fontawesome.com/2b9c7542e8.js" crossorigin="anonymous"></script>
   <script src="js/main.js" defer></script>
 
@@ -40,7 +44,6 @@
 
   <div class="main-wrapper">
     <main class="container-fluid px-4 py-4">
-
 
       <div class="pg-page-head mb-4">
         <div class="d-flex align-items-center gap-2 mb-1">
@@ -66,7 +69,6 @@
               <div class="d-flex justify-content-between align-items-center mb-1">
                 <span class="text-uppercase text-muted fw-bold tracking-wider pg-eyebrow">REGISTRO DE
                   RESERVA</span>
-
               </div>
               <h5 class="fw-bold mb-1">Nueva reserva</h5>
               <p class="text-muted small mb-4">Completa la información para agendar tu espacio en la plataforma.</p>
@@ -85,10 +87,15 @@
 
                 </div>
 
+                <!-- esto tambien, info de la  cancha -->
+                <div id="infoCanchaForm" class="small text-muted border border-secondary rounded-3 p-2 mb-3 d-none"></div>
+
                 <!-- dato cliente -->
                 <div class="mb-3">
                   <label class="form-label text-muted small fw-semibold text-dark">Nombre usuario</label>
                   <input type="text" class="form-control" id="clienteInput" placeholder="Ej. Luisa Sánchez" required>
+                  <div class="valid-feedback">Nombre válido.</div>
+                  <div class="invalid-feedback">Ingresa un nombre de 3 a 60 caracteres (letras y espacios).</div>
                   <div class="valid-feedback">Nombre válido.</div>
                   <div class="invalid-feedback">Ingresa un nombre de 3 a 60 caracteres (letras y espacios).</div>
                 </div>
@@ -99,6 +106,8 @@
                   <input type="tel" class="form-control" id="telefonoInput" placeholder="Ej. 3002676198" required>
                   <div class="valid-feedback">Teléfono válido.</div>
                   <div class="invalid-feedback">Ingresa un celular colombiano de 10 dígitos que empiece por 3.</div>
+                  <div class="valid-feedback">Teléfono válido.</div>
+                  <div class="invalid-feedback">Ingresa un celular colombiano de 10 dígitos que empiece por 3.</div>
                 </div>
 
                 <!-- Fecha: restringida desde js/reserva.js entre hoy y +29 días -->
@@ -106,7 +115,6 @@
                   <label for="fechaInput" class="form-label">
                     Fecha de reserva
                   </label>
-
                   <input type="date" class="form-control" id="fechaInput" name="fecha" required>
                   <div class="valid-feedback">Fecha válida.</div>
                   <div class="invalid-feedback">Selecciona una fecha entre hoy y 29 días adelante (máximo un mes).</div>
@@ -172,7 +180,6 @@
 
               <!-- Espacio donde visualiza el cliente sus reservas -->
               <div class="my-auto py-3" id="emptyState">
-
                 <div class="mb-3 opacity-50 text-center">
                   <i class="bi bi-calendar-x display-4 text-muted"></i>
                 </div>
@@ -181,10 +188,10 @@
               <div id="listaReservas" class="lista-reservas">
 
               </div>
+              <div id="listaReservas" class="lista-reservas"></div>
             </div>
           </div>
         </div>
-
 
       </div>
 
@@ -194,6 +201,7 @@
   <script src="js/reserva.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="js/reserva.js"></script>
 </body>
 
 </html>

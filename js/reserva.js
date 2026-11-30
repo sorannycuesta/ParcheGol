@@ -6,17 +6,22 @@ const formularioReserva = document.querySelector("#formReserva");
 const listaReserva     = document.querySelector("#listaReservas");
 const contador         = document.querySelector("#contadorReservas");
 const canchaSelect     = document.querySelector("#canchaSelect");
+const duracionInput    = document.querySelector("#duracionInput");
 const costoInput       = document.querySelector("#valorInput");
+// Luisa: Referencia al cuadro de información de la cancha en el formulario
+const infoCanchaForm   = document.querySelector("#infoCanchaForm");
 
-// Duración fija de 1 hora para cada reserva de cliente
-const DURACION_FIJA = 1;
+const CLAVE_CANCHA       = "canchasParcheGol";
+const CLAVE_RESERVA      = "reservas";
+// Luisa: Clave compartida con catalogo.js para recibir la cancha preseleccionada y datos de reserva rápida
+const CLAVE_PRESELECCION = "preseleccionReservaParcheGol";
 
-const CLAVE_CANCHA  = "canchasParcheGol";
-const CLAVE_RESERVA = "reservas";
-
-// ============================================================
-// Validaciones (mismo patrón que admin.js)
-// ============================================================
+// Luisa: Diccionario para convertir claves booleanas de servicios en etiquetas legibles
+const SERVICIOS_LABEL = {
+  hidratacion: "Hidratación",
+  petos: "Petos incluidos",
+  balones: "Balones",
+};
 
 const RANGO_HORARIO = { minimo: "09:00", maximo: "20:00" };
 
@@ -24,128 +29,34 @@ const regex = {
   nombre: /^[\p{L}][\p{L}\s.'’\-]{2,59}$/u,
   telefono: /^3\d{9}$/,
   hora: /^(?:[01]\d|2[0-3]):[0-5]\d$/,
+  duracion: /^[1-3]$/,
 };
 
-// Inputs del formulario
 const clienteInput    = document.querySelector("#clienteInput");
 const telefonoInput   = document.querySelector("#telefonoInput");
 const fechaInput      = document.querySelector("#fechaInput");
 const horaInicioInput = document.querySelector("#horaInicioInput");
 
-// Helper: fecha de hoy en formato YYYY-MM-DD (zona local)
 function hoyISO() {
   const hoy = new Date();
   const offset = hoy.getTimezoneOffset();
   return new Date(hoy.getTime() - offset * 60000).toISOString().slice(0, 10);
 }
 
-// Helper: calcula la fecha máxima permitida sumando 29 días a la fecha local de hoy
-// (hoy + 29 días = ventana de 30 días en total) y la devuelve en formato YYYY-MM-DD
-function maxFechaReservaISO() {
-  const hoy = new Date();
-  const offset = hoy.getTimezoneOffset();
-  const localHoy = new Date(hoy.getTime() - offset * 60000);
-  localHoy.setUTCDate(localHoy.getUTCDate() + 29);
-  return localHoy.toISOString().slice(0, 10);
-}
-
-// Aplica los atributos min y max al input de fecha para restringir la selección en el calendario
-function configurarLimitesFechaReserva() {
-  if (!fechaInput) return;
-  fechaInput.min = hoyISO();
-  fechaInput.max = maxFechaReservaISO();
-}
-
-// Convierte una hora en formato "HH:MM" a minutos desde las 00:00
-function horaAMinutos(horaStr) {
-  const [horas, minutos] = String(horaStr || "").split(":").map(Number);
-  if (Number.isNaN(horas) || Number.isNaN(minutos)) return null;
-  return horas * 60 + minutos;
-}
-
-// Formatea minutos desde las 00:00 como "HH:MM" (por ejemplo 540 -> "09:00", 1260 -> "21:00")
-function minutosAHora(totalMinutos) {
-  const h = String(Math.floor(totalMinutos / 60)).padStart(2, "0");
-  const m = String(totalMinutos % 60).padStart(2, "0");
-  return `${h}:${m}`;
-}
-
-// Genera las opciones del select de horario en franjas de 1 hora ("09:00 - 10:00" hasta "20:00 - 21:00")
-// manteniendo como value la hora de inicio ("09:00", "18:00", etc.)
-function cargarFranjasHorarias(valorSeleccionado = "18:00") {
-  if (!horaInicioInput) return;
-
-  const inicioMin = horaAMinutos(RANGO_HORARIO.minimo);
-  const finMin = horaAMinutos(RANGO_HORARIO.maximo);
-  if (inicioMin === null || finMin === null) return;
-
-  horaInicioInput.innerHTML = '<option value="" selected disabled>Selecciona un horario</option>';
-
-  for (let actual = inicioMin; actual <= finMin; actual += 60) {
-    const horaInicioStr = minutosAHora(actual);
-    const horaFinStr = minutosAHora(actual + 60);
-    const opcion = document.createElement("option");
-    opcion.value = horaInicioStr;
-    opcion.textContent = `${horaInicioStr} - ${horaFinStr}`;
-    if (horaInicioStr === valorSeleccionado) {
-      opcion.selected = true;
-    }
-    horaInicioInput.appendChild(opcion);
-  }
-}
-
-// Revisa si ya existe una reserva en la misma fecha cuya hora coincida o se cruce con el nuevo rango
-function tieneReservaEnMismaHoraMismoDia(fecha, horaInicio, duracionHoras = DURACION_FIJA) {
-  const inicioNuevo = horaAMinutos(horaInicio);
-  const durNuevo = Number(duracionHoras) || DURACION_FIJA;
-  if (inicioNuevo === null) return false;
-  const finNuevo = inicioNuevo + durNuevo * 60;
-
-  return reservas.some((r) => {
-    if (r.fecha !== fecha) return false;
-    const inicioExistente = horaAMinutos(r.horaInicio);
-    const durExistente = Number(r.duracion) || DURACION_FIJA;
-    if (inicioExistente === null) return false;
-    const finExistente = inicioExistente + durExistente * 60;
-
-    // Impide repetir la misma hora de inicio o solapar franjas en el mismo día
-    return r.horaInicio === horaInicio || (inicioNuevo < finExistente && finNuevo > inicioExistente);
-  });
-}
-
-// Configuración de campos a validar
 const camposReserva = [
-  {
-    el: canchaSelect,
-    validar: (v) => Boolean(v) && canchas.some((c) => c.id == v),
-  },
-  {
-    el: clienteInput,
-    validar: (v) => regex.nombre.test(v.trim()),
-  },
-  {
-    el: telefonoInput,
-    validar: (v) => regex.telefono.test(v.trim()),
-  },
-  {
-    el: fechaInput,
-    // Exige que la fecha esté entre hoy y 29 días adelante
-    validar: (v) => Boolean(v) && v >= hoyISO() && v <= maxFechaReservaISO(),
-  },
-  {
-    el: horaInicioInput,
-    // Valida que se haya elegido una franja de 1 hora dentro del rango permitido
-    validar: (v) =>
-      regex.hora.test(v) && v >= RANGO_HORARIO.minimo && v <= RANGO_HORARIO.maximo,
-  },
+  { el: canchaSelect, validar: (v) => Boolean(v) && canchas.some((c) => c.id == v) },
+  { el: clienteInput, validar: (v) => regex.nombre.test(v.trim()) },
+  { el: telefonoInput, validar: (v) => regex.telefono.test(v.trim()) },
+  { el: fechaInput, validar: (v) => Boolean(v) && v >= hoyISO() },
+  { el: horaInicioInput, validar: (v) => regex.hora.test(v) && v >= RANGO_HORARIO.minimo && v <= RANGO_HORARIO.maximo },
+  { el: duracionInput, validar: (v) => regex.duracion.test(String(v).trim()) },
 ];
 
-// Mostrar estado visual (idéntico a admin.js)
 function mostrarEstadoCampo(campo, correcto) {
-  const contenedor = campo.el.closest(".admin-field");
+  // Luisa: Se amplían los selectores de contenedor para soportar .mb-3 y .col-6 además de .admin-field
+  const contenedor = campo.el.closest(".admin-field, .mb-3, .col-6");
   campo.el.classList.toggle("is-valid", correcto);
   campo.el.classList.toggle("is-invalid", !correcto);
-
   if (contenedor) {
     contenedor.querySelector(".valid-feedback")?.classList.toggle("d-block", correcto);
     contenedor.querySelector(".invalid-feedback")?.classList.toggle("d-block", !correcto);
@@ -154,41 +65,62 @@ function mostrarEstadoCampo(campo, correcto) {
 }
 
 function validarCampo(campo) {
-  const correcto = campo.validar(campo.el.value);
-  return mostrarEstadoCampo(campo, correcto);
+  return mostrarEstadoCampo(campo, campo.validar(campo.el.value));
 }
 
-// Validación progresiva
 camposReserva.forEach((campo) => {
   campo.el.addEventListener("blur", () => validarCampo(campo));
   campo.el.addEventListener("input", () => {
-    if (campo.el.classList.contains("is-valid") || campo.el.classList.contains("is-invalid")) {
-      validarCampo(campo);
-    }
+    if (campo.el.classList.contains("is-valid") || campo.el.classList.contains("is-invalid")) validarCampo(campo);
   });
   campo.el.addEventListener("change", () => {
-    if (campo.el.classList.contains("is-valid") || campo.el.classList.contains("is-invalid")) {
-      validarCampo(campo);
-    }
+    if (campo.el.classList.contains("is-valid") || campo.el.classList.contains("is-invalid")) validarCampo(campo);
   });
 });
 
-// Canchas del catálogo y precio de la cancha actualmente seleccionada
 let canchas = JSON.parse(localStorage.getItem(CLAVE_CANCHA) || "[]");
 let reservas = JSON.parse(localStorage.getItem(CLAVE_RESERVA) || "[]");
 let precioCanchaActual = 0;
+// Luisa: Guarda los datos recibidos en la preselección y el id de la reserva en edición
+let preseleccionActual = null;
+let editandoId = null;
 
-// ---------- Utilidades ----------
 function formatearPesos(valor) {
   return "$ " + Number(valor).toLocaleString("es-CO");
 }
 
-// ---------- Cargar canchas en el select ----------
-function cargarCanchasEnSelect() {
-  // Limpia todo menos la opción placeholder
-  canchaSelect.innerHTML =
-    '<option value="" selected disabled>Selecciona una cancha</option>';
+// Luisa: Formatea servicios (string, array u objeto booleano) como texto separado por puntos
+function formatearServicios(servicios) {
+  if (!servicios) return "";
+  if (typeof servicios === "string") return servicios;
+  if (Array.isArray(servicios)) return servicios.join(" · ");
+  return Object.entries(servicios)
+    .filter(([, ok]) => Boolean(ok))
+    .map(([k]) => SERVICIOS_LABEL[k] || k)
+    .join(" · ");
+}
 
+// Luisa: Obtiene el horario desde disponibilidad, horario directo o datos adicionales
+function obtenerHorario(c, extra = {}) {
+  if (c?.disponibilidad?.horaInicio && c?.disponibilidad?.horaFin) {
+    return `${c.disponibilidad.horaInicio} - ${c.disponibilidad.horaFin}`;
+  }
+  return c?.horario || extra.canchaHorario || "";
+}
+
+// Luisa: Muestra descripción, horario y servicios en el formulario (sin foto)
+function mostrarInfoCancha(c, extra = {}) {
+  if (!infoCanchaForm) return;
+  const horario = obtenerHorario(c, extra);
+  const servicios = formatearServicios(c?.servicios ?? extra.canchaServicios);
+  const desc = c?.descripcion || extra.canchaDescripcion || "";
+  const partes = [desc, horario ? `Horario: ${horario}` : "", servicios ? `Incluye: ${servicios}` : ""].filter(Boolean);
+  infoCanchaForm.textContent = partes.join(" · ");
+  infoCanchaForm.classList.toggle("d-none", partes.length === 0);
+}
+
+function cargarCanchasEnSelect() {
+  canchaSelect.innerHTML = '<option value="" selected disabled>Selecciona una cancha</option>';
   if (canchas.length === 0) {
     const opcion = document.createElement("option");
     opcion.disabled = true;
@@ -197,22 +129,48 @@ function cargarCanchasEnSelect() {
     canchaSelect.disabled = true;
     return;
   }
-
   canchaSelect.disabled = false;
-
   canchas.forEach((cancha) => {
     const opcion = document.createElement("option");
-    opcion.value = cancha.id;                 // id real, no índice
+    opcion.value = cancha.id;
     opcion.textContent = `${cancha.titulo} - ${cancha.categoria}`;
-    opcion.dataset.precio = cancha.precio;    // precio por hora
+    opcion.dataset.precio = cancha.precio;
     canchaSelect.appendChild(opcion);
   });
 }
 
-// ---------- Actualizar costo total ----------
-// Como la duración es fija de 1 hora, el costo total equivale al precio de 1 hora de la cancha
+// Luisa: Aplica la cancha, fecha y hora enviadas desde el catálogo o desde Reserva rápida
+function aplicarPreseleccion() {
+  const params = new URLSearchParams(window.location.search);
+  const raw = localStorage.getItem(CLAVE_PRESELECCION);
+  let d = null;
+  if (raw) { try { d = JSON.parse(raw); } catch { d = null; } }
+  preseleccionActual = d;
+
+  const canchaId = d?.canchaId ?? params.get("cancha") ?? "";
+  const encontrada = canchas.find((c) => String(c.id) === String(canchaId));
+  if (encontrada) {
+    canchaSelect.value = encontrada.id;
+    precioCanchaActual = Number(encontrada.precio) || 0;
+  } else if (d?.canchaPrecio) {
+    precioCanchaActual = Number(d.canchaPrecio) || 0;
+  }
+
+  mostrarInfoCancha(encontrada, d || {});
+
+  const fecha = d?.fecha || params.get("fecha") || "";
+  const hora = d?.horaInicio || params.get("hora") || "";
+  if (fecha) fechaInput.value = fecha;
+  if (hora) horaInicioInput.value = hora;
+
+  // Luisa: Limpia la preselección temporal tras aplicarla
+  if (raw) localStorage.removeItem(CLAVE_PRESELECCION);
+  actualizarCostoTotal();
+}
+
 function actualizarCostoTotal() {
-  const total = precioCanchaActual * DURACION_FIJA;
+  const duracion = Number(duracionInput.value) || 0;
+  const total = precioCanchaActual * duracion;
   costoInput.textContent = formatearPesos(total);
   return total;
 }
@@ -220,90 +178,121 @@ function actualizarCostoTotal() {
 function limpiarValidacionesReserva() {
   camposReserva.forEach(({ el }) => {
     el.classList.remove("is-valid", "is-invalid");
-    const contenedor = el.closest(".admin-field");
+    // Luisa: Coincide con los contenedores usados en mostrarEstadoCampo
+    const contenedor = el.closest(".admin-field, .mb-3, .col-6");
     contenedor?.querySelector(".valid-feedback")?.classList.remove("d-block");
     contenedor?.querySelector(".invalid-feedback")?.classList.remove("d-block");
   });
 }
 
+// Luisa: Reinicia estado de edición/preselección y limpia la información de la cancha en el form
+function resetearEstadoForm() {
+  editandoId = null;
+  preseleccionActual = null;
+  duracionInput.value = 2;
+  horaInicioInput.value = "18:00";
+  precioCanchaActual = 0;
+  mostrarInfoCancha(null);
+  actualizarCostoTotal();
+}
+
 formularioReserva.addEventListener("reset", () => {
-  // setTimeout para que corra después del reset nativo
   setTimeout(() => {
-    configurarLimitesFechaReserva();
     limpiarValidacionesReserva();
-    cargarFranjasHorarias("18:00");
-    precioCanchaActual = 0;
-    actualizarCostoTotal();
+    // Luisa: Delega el reinicio completo a resetearEstadoForm()
+    resetearEstadoForm();
   }, 0);
 });
 
 // ---------- Cambio de cancha ----------
 canchaSelect.addEventListener("change", function () {
   const opcion = canchaSelect.selectedOptions[0];
-  precioCanchaActual = Number(opcion?.dataset.precio) || 0;
+  // Luisa: Busca el objeto de cancha para tomar su precio y mostrar su información en el form
+  const canchaObj = canchas.find((c) => c.id == canchaSelect.value);
+  precioCanchaActual = Number(canchaObj?.precio ?? opcion?.dataset.precio) || 0;
+  mostrarInfoCancha(canchaObj);
   actualizarCostoTotal();
-
   const campo = camposReserva.find((c) => c.el === canchaSelect);
   if (canchaSelect.classList.contains("is-valid") || canchaSelect.classList.contains("is-invalid")) {
     validarCampo(campo);
   }
 });
 
+// ---------- Cambio de duración ----------
+duracionInput.addEventListener("input", actualizarCostoTotal);
+
+// Luisa: Carga una reserva confirmada en el formulario para editarla
+function editarReserva(id) {
+  const r = reservas.find((item) => item.id === id);
+  if (!r) return;
+  editandoId = r.id;
+  limpiarValidacionesReserva();
+
+  const canchaObj = canchas.find((c) => String(c.id) === String(r.canchaId));
+  if (canchaObj) {
+    canchaSelect.value = canchaObj.id;
+    precioCanchaActual = Number(canchaObj.precio) || 0;
+  } else {
+    canchaSelect.value = "";
+    precioCanchaActual = Number(r.costo) / (Number(r.duracion) || 1) || 0;
+  }
+
+  mostrarInfoCancha(canchaObj, r);
+  clienteInput.value = r.nombreUsuario;
+  telefonoInput.value = r.telefono;
+  fechaInput.value = r.fecha;
+  horaInicioInput.value = r.horaInicio;
+  duracionInput.value = r.duracion;
+  actualizarCostoTotal();
+  formularioReserva.scrollIntoView({ behavior: "smooth" });
+}
+
 // ---------- Submit ----------
 formularioReserva.addEventListener("submit", function (event) {
   event.preventDefault();
-
-  // Validar todos los campos de una vez
-  const todosValidos = camposReserva.map(validarCampo).every(Boolean);
-
-  if (!todosValidos) {
+  if (!camposReserva.map(validarCampo).every(Boolean)) {
     formularioReserva.querySelector(".is-invalid")?.focus();
     return;
   }
 
-  const duracion   = DURACION_FIJA;
-
-  // Bloquea la creación si ya hay una reserva en la misma hora/franja el mismo día
-  if (tieneReservaEnMismaHoraMismoDia(fechaInput.value, horaInicioInput.value, duracion)) {
-    Swal.fire({
-      icon: "warning",
-      title: "Horario no disponible",
-      text: "Ya existe una reserva en la misma hora y el mismo día. Solo se permite una hora de juego por día sin repetir horario.",
-    });
-    return;
-  }
-
+  const duracion = Number(duracionInput.value);
   const costoTotal = precioCanchaActual * duracion;
-  const canchaObj  = canchas.find((c) => c.id == canchaSelect.value);
+  const canchaObj = canchas.find((c) => c.id == canchaSelect.value);
 
-  const reserva = {
-    id: Date.now(),
-    cancha: canchaObj?.titulo ?? "Cancha",
+  // Luisa: Incluye categoría, horario, servicios e imagen de la cancha dentro de los datos de la reserva
+  const datos = {
+    cancha: canchaObj?.titulo ?? preseleccionActual?.canchaTitulo ?? "Cancha",
     canchaId: canchaSelect.value,
+    canchaCategoria: canchaObj?.categoria ?? preseleccionActual?.canchaCategoria ?? "",
+    canchaHorario: obtenerHorario(canchaObj, preseleccionActual || {}),
+    canchaServicios: formatearServicios(canchaObj?.servicios ?? preseleccionActual?.canchaServicios),
+    canchaImagen: canchaObj?.imagen || preseleccionActual?.canchaImagen || "",
     nombreUsuario: clienteInput.value.trim(),
     telefono: telefonoInput.value.trim(),
     fecha: fechaInput.value,
     horaInicio: horaInicioInput.value,
-    duracion: duracion,
+    duracion,
     costo: costoTotal,
   };
 
-  reservas.push(reserva);
-  localStorage.setItem(CLAVE_RESERVA, JSON.stringify(reservas));
+  // Luisa: Si editandoId está activo, actualiza la reserva existente; si no, crea una nueva
+  if (editandoId !== null) {
+    reservas = reservas.map((r) => (r.id === editandoId ? { ...r, ...datos } : r));
+  } else {
+    reservas.push({ id: Date.now(), ...datos });
+  }
 
+  localStorage.setItem(CLAVE_RESERVA, JSON.stringify(reservas));
   mostrarReservas();
   formularioReserva.reset();
   limpiarValidacionesReserva();
-
-  // Restaurar valores por defecto tras reset
-  configurarLimitesFechaReserva();
-  cargarFranjasHorarias("18:00");
-  precioCanchaActual = 0;
-  actualizarCostoTotal();
+  // Luisa: Restaura valores por defecto y limpia el estado de edición/preselección
+  resetearEstadoForm();
 
   Swal.fire({
     icon: "success",
-    title: "Reserva creada",
+    // Luisa: Ajusta el título del alert según se haya actualizado o creado la reserva
+    title: editandoId !== null ? "Reserva actualizada" : "Reserva creada",
     text: `Total: ${formatearPesos(costoTotal)}`,
     timer: 1800,
     showConfirmButton: false,
@@ -318,8 +307,18 @@ function mostrarReservas() {
     const tarjetaReserva = document.createElement("div");
     tarjetaReserva.className = "tarjeta";
 
+    // Luisa: Recupera foto, servicios y horario desde la reserva o desde la cancha en catálogo
+    const canchaObj = canchas.find((c) => String(c.id) === String(reserva.canchaId));
+    const foto = reserva.canchaImagen || canchaObj?.imagen || "";
+    const servicios = reserva.canchaServicios || formatearServicios(canchaObj?.servicios);
+    const horario = reserva.canchaHorario || obtenerHorario(canchaObj);
+
+    // Luisa: Muestra la foto de la cancha al confirmar la reserva, junto con horario y servicios
     tarjetaReserva.innerHTML = `
-      <p class="cancha">Cancha reservada: ${reserva.cancha}</p>
+      ${foto ? `<img src="${foto}" alt="Foto de ${reserva.cancha}" class="reserva-cancha-img">` : ""}
+      <p class="cancha">Cancha reservada: ${reserva.cancha}${reserva.canchaCategoria ? ` (${reserva.canchaCategoria})` : ""}</p>
+      ${horario ? `<p class="horario-cancha">Horario: ${horario}</p>` : ""}
+      ${servicios ? `<p class="servicios-cancha">Incluye: ${servicios}</p>` : ""}
       <p class="nombresuario">Nombre del usuario: ${reserva.nombreUsuario}</p>
       <p class="telefono">Número de teléfono: ${reserva.telefono}</p>
       <p class="fecha">Fecha de reserva: ${reserva.fecha}</p>
@@ -331,11 +330,26 @@ function mostrarReservas() {
     costo.textContent = "El costo total es: " + formatearPesos(reserva.costo);
     tarjetaReserva.appendChild(costo);
 
+    // Luisa: Contenedor para agrupar los botones de editar y eliminar
+    const acciones = document.createElement("div");
+    acciones.className = "acciones-reserva";
+
+    // Luisa: Botón para editar una reserva confirmada
+    const botonEditar = document.createElement("button");
+    botonEditar.type = "button";
+    botonEditar.className = "botonEditar";
+    botonEditar.textContent = "Editar reserva";
+    botonEditar.addEventListener("click", () => editarReserva(reserva.id));
+
     const botonBorrar = document.createElement("button");
+    botonBorrar.type = "button";
     botonBorrar.className = "botonEliminar";
     botonBorrar.textContent = "Eliminar reserva";
     botonBorrar.addEventListener("click", () => eliminarReserva(reserva.id));
-    tarjetaReserva.appendChild(botonBorrar);
+
+    // Luisa: Inserta ambos botones dentro de .acciones-reserva en la tarjeta
+    acciones.append(botonEditar, botonBorrar);
+    tarjetaReserva.appendChild(acciones);
 
     listaReserva.appendChild(tarjetaReserva);
   });
@@ -343,7 +357,6 @@ function mostrarReservas() {
   contador.textContent =
     reservas.length + (reservas.length === 1 ? " reserva" : " reservas");
 
-  // Mostrar u ocultar estado vacío
   const emptyState = document.querySelector("#emptyState");
   if (emptyState) {
     emptyState.classList.toggle("d-none", reservas.length > 0);
@@ -352,6 +365,8 @@ function mostrarReservas() {
 
 // ---------- Eliminar ----------
 function eliminarReserva(id) {
+  // Luisa: Si se elimina la reserva que estaba en edición, limpia el estado del formulario
+  if (editandoId === id) resetearEstadoForm();
   reservas = reservas.filter((reserva) => reserva.id !== id);
   localStorage.setItem(CLAVE_RESERVA, JSON.stringify(reservas));
   mostrarReservas();
@@ -359,13 +374,17 @@ function eliminarReserva(id) {
 
 // ---------- Init ----------
 function iniciarReservas() {
-  // Inicializa min y max de fecha y las franjas horarias de 1 hora al cargar la vista
-  configurarLimitesFechaReserva();
-  cargarFranjasHorarias("18:00");
   cargarCanchasEnSelect();
+  // Luisa: Aplica la cancha/fecha/hora preseleccionada al cargar la vista
+  aplicarPreseleccion();
   mostrarReservas();
 }
 
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", iniciarReservas);
+} else {
+  iniciarReservas();
+}
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", iniciarReservas);
 } else {
