@@ -133,7 +133,6 @@ h2 {
     margin-left: 0;
 }
 
-
 .lista-reservas {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -161,16 +160,11 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     width: 100%;
     padding: 20px;
     border-radius: 13px;
-
     background: rgba(27, 38, 79, 0.75);
-
     border: 1px solid var(--admin-border);
-
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
-
     box-sizing: border-box;
     color: var(--admin-text);
-
     transition: border-color 0.2s ease;
 }
 
@@ -183,23 +177,18 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .tarjeta p {
     color: var(--admin-text);
-
     font-size: 0.85rem;
     line-height: 1.7;
-
     margin-bottom: 10px;
     letter-spacing: 0.3px;
 }
 
 .tarjeta .cancha {
     color: var(--admin-cyan);
-
     font-family: var(--admin-font-title);
     font-size: 1.15rem;
     font-weight: 700;
-
     padding-bottom: 12px;
-
     border-bottom: 1px solid var(--admin-border);
 }
 
@@ -213,47 +202,69 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .tarjeta > p:not(.cancha):not(.nombresuario):not(.telefono):not(.fecha):not(.horainicio):not(.duracion) {
     color: var(--admin-cyan);
-
     font-size: 1.05rem;
     font-weight: 700;
-
     padding-top: 12px;
     border-top: 1px solid var(--admin-border);
-
     margin-top: 18px;
 }
 
-.botonEliminar {
-    background-color: var(--admin-cyan) !important;
+.tarjeta .reserva-cancha-img {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    height: auto;
+    max-height: 280px;
+    margin: 0 auto 12px;
+    object-fit: contain;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
 
-    color: var(--admin-blue-dark);
+#listaReservas .tarjeta .acciones-reserva {
+    display: flex;
+    flex-direction: row;
+    gap: 14px;
+    margin-top: 14px;
+}
 
+#listaReservas .tarjeta .acciones-reserva .botonEditar,
+#listaReservas .tarjeta .acciones-reserva .botonEliminar {
+    flex: 1 1 0;
+    min-height: 42px;
+    padding: 10px 18px;
+    border-radius: 999px;
     font-weight: 700;
-
-    border: 1px solid var(--admin-cyan);
-
-    padding: 9px 16px;
-    border-radius: 9px;
-
+    font-size: 0.9rem;
     cursor: pointer;
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
 }
 
-.botonEliminar:hover {
+#listaReservas .tarjeta .acciones-reserva .botonEditar {
+    background-color: var(--admin-cyan) !important;
+    color: var(--admin-blue-dark) !important;
+    border: 1px solid var(--admin-cyan) !important;
+}
+
+#listaReservas .tarjeta .acciones-reserva .botonEditar:hover {
     background-color: var(--admin-accent) !important;
-
-    border-color: var(--admin-accent);
-
-    color: var(--admin-blue-dark);
+    border-color: var(--admin-accent) !important;
+    transform: translateY(-1px);
 }
 
-.tarjeta .botonEliminar {
-    width: 100%;
-    margin-top: 8px;
+#listaReservas .tarjeta .acciones-reserva .botonEliminar {
+    background-color: #e05a6d !important;
+    color: #ffffff !important;
+    border: 1px solid #e05a6d !important;
+}
+
+#listaReservas .tarjeta .acciones-reserva .botonEliminar:hover {
+    background-color: #c94457 !important;
+    border-color: #c94457 !important;
+    transform: translateY(-1px);
 }
 
 @media (max-width: 600px) {
-
     .lista-reservas {
         grid-template-columns: 1fr;
     }
@@ -265,4 +276,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     .tarjeta {
         padding: 18px;
     }
+
+    #listaReservas .tarjeta .acciones-reserva {
+        flex-direction: column;
+    }
 }
+
+

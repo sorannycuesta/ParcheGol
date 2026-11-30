@@ -27,8 +27,6 @@
 
   <script src="https://kit.fontawesome.com/2b9c7542e8.js" crossorigin="anonymous"></script>
   <script src="js/main.js" defer></script>
-
-  
 </head>
 
 <body class="pg-theme">
@@ -40,7 +38,6 @@
 
   <div class="main-wrapper">
     <main class="container-fluid px-4 py-4">
-
 
       <div class="pg-page-head mb-4">
         <div class="d-flex align-items-center gap-2 mb-1">
@@ -66,7 +63,6 @@
               <div class="d-flex justify-content-between align-items-center mb-1">
                 <span class="text-uppercase text-muted fw-bold tracking-wider pg-eyebrow">REGISTRO DE
                   RESERVA</span>
-
               </div>
               <h5 class="fw-bold mb-1">Nueva reserva</h5>
               <p class="text-muted small mb-4">Completa la información para agendar tu espacio en la plataforma.</p>
@@ -79,11 +75,12 @@
                     <span class="input-group-text"><i class="bi bi-dribbble"></i></span>
                     <select class="form-select" id="canchaSelect" required>
                       <option value="" selected disabled>Selecciona una cancha</option>
-
                     </select>
                   </div>
-
                 </div>
+
+                <!-- esto tambien, info de la  cancha -->
+                <div id="infoCanchaForm" class="small text-muted border border-secondary rounded-3 p-2 mb-3 d-none"></div>
 
                 <!-- dato cliente -->
                 <div class="mb-3">
@@ -106,7 +103,6 @@
                   <label for="fechaInput" class="form-label">
                     Fecha de reserva
                   </label>
-
                   <input type="date" class="form-control" id="fechaInput" name="fecha" required>
                   <div class="valid-feedback">Fecha válida.</div>
                   <div class="invalid-feedback">Selecciona una fecha desde hoy en adelante.</div>
@@ -168,31 +164,21 @@
 
               <!-- Espacio donde visualiza el cliente sus reservas -->
               <div class="my-auto py-3" id="emptyState">
-
                 <div class="mb-3 opacity-50 text-center">
                   <i class="bi bi-calendar-x display-4 text-muted"></i>
                 </div>
-
               </div>
-              <div id="listaReservas" class="lista-reservas">
-
-              </div>
+              <div id="listaReservas" class="lista-reservas"></div>
             </div>
           </div>
         </div>
-
 
       </div>
 
     </main>
   </div>
-
-  <script src="js/reserva.js"></script>
+<!--esto se modifico-->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-
-
-
-
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="js/reserva.js"></script>
 </body>
