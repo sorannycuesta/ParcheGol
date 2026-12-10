@@ -547,13 +547,15 @@ function crearTarjetaReserva(reserva) {
 
 function mostrarReservas() {
   listaReserva.innerHTML = "";
-  ordenarReservas(reservas).forEach((reserva) => {
+  const activasLista = ordenarReservas(reservas).filter(estaActiva);
+
+  activasLista.forEach((reserva) => {
     listaReserva.appendChild(crearTarjetaReserva(reserva));
   });
 
-  const activas = reservas.filter(estaActiva).length;
+  const activas = activasLista.length;
   contador.textContent = activas + (activas === 1 ? " reserva activa" : " reservas activas");
-  estadoVacio?.classList.toggle("d-none", reservas.length > 0);
+  estadoVacio?.classList.toggle("d-none", activas > 0);
 }
 
 // ---------- Cancelar ----------
