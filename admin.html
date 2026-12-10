@@ -77,7 +77,7 @@
                                 <input class="form-control admin-file-input" type="file" id="imagen" name="imagen"
                                     accept="image/jpeg,image/png,image/webp" required aria-describedby="ayudaImagen">
                                 <div id="ayudaImagen" class="form-text">La imagen se utiliza como fotografía principal
-                                    de la cancha.</div>
+                                    de la cancha y se optimiza automáticamente antes de guardarse.</div>
                                 <div class="valid-feedback">Imagen válida.</div>
                                 <div class="invalid-feedback">Selecciona una imagen JPG, PNG o WEBP de máximo 5 MB.
                                 </div>
@@ -119,70 +119,12 @@
                                 <div class="invalid-feedback">Selecciona una categoría.</div>
                             </div>
 
-                            <!-- Servicios incluidos -->
+                            <!-- Horario de atención (horaApertura / horaCierre en el backend) -->
                             <fieldset class="admin-fieldset mb-4">
-                                <legend class="admin-form-label">Servicios incluidos</legend>
-                                <p class="admin-hint">Marca los elementos que estarán disponibles para los jugadores.
-                                </p>
-                                <div class="row g-2">
-                                    <div class="col-12 col-sm-4">
-                                        <div class="admin-check-card form-check">
-                                            <input class="form-check-input" type="checkbox" id="hidratacion"
-                                                name="servicios" value="Hidratación">
-                                            <label class="form-check-label" for="hidratacion"><i
-                                                    class="bi bi-droplet me-1"></i>Hidratación</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-12 col-sm-4">
-                                        <div class="admin-check-card form-check">
-                                            <input class="form-check-input" type="checkbox" id="petos" name="servicios"
-                                                value="Petos">
-                                            <label class="form-check-label" for="petos"><i
-                                                    class="bi bi-people me-1"></i>Petos</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-12 col-sm-4">
-                                        <div class="admin-check-card form-check">
-                                            <input class="form-check-input" type="checkbox" id="balones"
-                                                name="servicios" value="Balones">
-                                            <label class="form-check-label" for="balones"><i
-                                                    class="bi bi-dribbble me-1"></i>Balones</label>
-                                        </div>
-                                    </div>
-                                </div>
-                            </fieldset>
+                                <legend class="admin-form-label">Horario de atención</legend>
+                                <p class="admin-hint">Define entre qué horas se podrá reservar la cancha.</p>
 
-                            <!-- Días y horas -->
-                            <fieldset class="admin-fieldset mb-4">
-                                <legend class="admin-form-label">Disponibilidad</legend>
-                                <p class="admin-hint">Selecciona los días en los que se podrá reservar la cancha.</p>
-                                <div class="admin-days-grid" id="grupoDias">
-                                    <div class="form-check"><input class="form-check-input dia-checkbox" type="checkbox"
-                                            id="lunes" name="dias" value="Lunes" checked><label class="form-check-label"
-                                            for="lunes">Lun</label></div>
-                                    <div class="form-check"><input class="form-check-input dia-checkbox" type="checkbox"
-                                            id="martes" name="dias" value="Martes" checked><label
-                                            class="form-check-label" for="martes">Mar</label></div>
-                                    <div class="form-check"><input class="form-check-input dia-checkbox" type="checkbox"
-                                            id="miercoles" name="dias" value="Miércoles" checked><label
-                                            class="form-check-label" for="miercoles">Mié</label></div>
-                                    <div class="form-check"><input class="form-check-input dia-checkbox" type="checkbox"
-                                            id="jueves" name="dias" value="Jueves" checked><label
-                                            class="form-check-label" for="jueves">Jue</label></div>
-                                    <div class="form-check"><input class="form-check-input dia-checkbox" type="checkbox"
-                                            id="viernes" name="dias" value="Viernes" checked><label
-                                            class="form-check-label" for="viernes">Vie</label></div>
-                                    <div class="form-check"><input class="form-check-input dia-checkbox" type="checkbox"
-                                            id="sabado" name="dias" value="Sábado"><label class="form-check-label"
-                                            for="sabado">Sáb</label></div>
-                                    <div class="form-check"><input class="form-check-input dia-checkbox" type="checkbox"
-                                            id="domingo" name="dias" value="Domingo"><label class="form-check-label"
-                                            for="domingo">Dom</label></div>
-                                </div>
-                                <div id="errorDias" class="invalid-feedback">Selecciona al menos un día de
-                                    disponibilidad.</div>
-
-                                <div class="row g-3 mt-2">
+                                <div class="row g-3">
                                     <div class="col-6 admin-field">
                                         <label for="horaInicio" class="form-label admin-form-label">Hora de
                                             apertura</label>
@@ -200,7 +142,6 @@
                                             20:00.</div>
                                     </div>
                                 </div>
-                                <small class="form-text">Rango inicial configurable en <code>admin.js</code>.</small>
                             </fieldset>
 
                             <!-- Capacidad y ubicación -->
@@ -212,7 +153,7 @@
                                         name="capacidad" placeholder="Ej. 10" maxlength="3" required>
                                     <span class="input-group-text">jugadores</span>
                                     <div class="valid-feedback">Capacidad válida.</div>
-                                    <div class="invalid-feedback">Ingresa un número entre 1 y 100.</div>
+                                    <div class="invalid-feedback">Ingresa un número entre 2 y 100.</div>
                                 </div>
                             </div>
 
@@ -223,14 +164,17 @@
                                 <div class="valid-feedback">Ubicación válida.</div>
                                 <div class="invalid-feedback">Escribe una ubicación de entre 5 y 100 caracteres.</div>
                             </div>
-                            <!-- Capacidad y ubicación -->
-
+                            <!-- Precio por hora -->
                             <div class="admin-field mb-4">
-                                <label for="precio" class="form-label admin-form-label"> Precio/Hora</label>
-                                <input type="number" class="form-control" id="precio" name="precio"
-                                    placeholder="$30.000" min="0" step="any" required>
-                                <div class="valid-feedback">Precio correcto</div>
-                                <div class="invalid-feedback">Escribe un valor adecuado.</div>
+                                <label for="precio" class="form-label admin-form-label">Precio por hora</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" class="form-control" id="precio" name="precio"
+                                        placeholder="Ej. 80000" min="1000" max="300000" step="1" required>
+                                    <span class="input-group-text">COP</span>
+                                </div>
+                                <div class="valid-feedback">Precio correcto.</div>
+                                <div class="invalid-feedback">Ingresa un valor entero entre $1.000 y $300.000.</div>
                             </div>
 
 

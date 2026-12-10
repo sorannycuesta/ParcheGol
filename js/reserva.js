@@ -1,34 +1,52 @@
 // ============================================================
-// reserva.js - Reservas dinámicas desde el catálogo de canchas
-// (Unificado: preselección/edición/info de cancha + reglas de 29 días, 1h fija, franjas, conflicto diario y datos de usuario)
+// reserva.js - Reservas conectadas al backend de ParcheGol
+// Canchas:   GET   /api/canchas
+// Reservas:  GET   /api/reservas/usuario/{idUsuario}  (cliente)
+//            GET   /api/reservas                      (administrador)
+//            POST  /api/reservas
+//            PATCH /api/reservas/{codigoReserva}/cancelar
+// Requiere config.js, sesion.js, api.js y auth.js cargados antes.
 // ============================================================
 
 const formularioReserva = document.querySelector("#formReserva");
-const listaReserva     = document.querySelector("#listaReservas");
-const contador         = document.querySelector("#contadorReservas");
-const canchaSelect     = document.querySelector("#canchaSelect");
-const costoInput       = document.querySelector("#valorInput");
-// Referencia al cuadro de información de la cancha en el formulario
-const infoCanchaForm   = document.querySelector("#infoCanchaForm");
+const listaReserva      = document.querySelector("#listaReservas");
+const contador          = document.querySelector("#contadorReservas");
+const canchaSelect      = document.querySelector("#canchaSelect");
+const costoInput        = document.querySelector("#valorInput");
+const infoCanchaForm    = document.querySelector("#infoCanchaForm");
+const clienteInput      = document.querySelector("#clienteInput");
+const telefonoInput     = document.querySelector("#telefonoInput");
+const fechaInput        = document.querySelector("#fechaInput");
+const horaInicioInput   = document.querySelector("#horaInicioInput");
+const estadoVacio       = document.querySelector("#emptyState");
+const botonAgendar      = formularioReserva.querySelector('button[type="submit"]');
+const contenidoBotonAgendar = botonAgendar.innerHTML;
 
-// Duración fija de 1 hora para cada reserva desde la vista del cliente
+// Duración fija de 1 hora para cada reserva desde la vista del cliente (el back acepta 1 a 8)
 const DURACION_FIJA = 1;
 
-const CLAVE_CANCHA         = "canchasParcheGol";
-const CLAVE_RESERVA        = "reservas";
-// Clave compartida con catálogo para recibir cancha preseleccionada y datos de reserva rápida
-const CLAVE_PRESELECCION   = "preseleccionReservaParcheGol";
-// Claves de sesión definidas en auth.js / sesion.js
-const CLAVE_SESION_USUARIO = "sesionParcheGol";
+// Días hacia adelante que se pueden reservar (hoy + 29 = 30 días en total)
+const DIAS_MAXIMOS_RESERVA = 29;
 
-// Diccionario para convertir claves booleanas de servicios en etiquetas legibles
-const SERVICIOS_LABEL = {
-  hidratacion: "Hidratación",
-  petos: "Petos incluidos",
-  balones: "Balones",
+// Claves que usaba la versión sin backend: ya no se leen y se borran para no dejar basura
+const CLAVES_LOCALES_OBSOLETAS = ["reservas", "canchasParcheGol", "preseleccionReservaParcheGol"];
+
+// Estados que devuelve el backend y cómo se muestran
+const ESTADOS_RESERVA = {
+  PENDIENTE_ANTICIPO: { texto: "Pendiente de anticipo", clase: "text-bg-warning" },
+  ANTICIPO_PAGADO:    { texto: "Anticipo pagado",       clase: "text-bg-info" },
+  PAGO_COMPLETO:      { texto: "Pago completo",         clase: "text-bg-success" },
+  CANCELADA:          { texto: "Cancelada",             clase: "text-bg-secondary" },
 };
 
-const RANGO_HORARIO = { minimo: "09:00", maximo: "20:00" };
+// Campo del backend -> input del formulario (para pintar errores de validación 400)
+const CAMPOS_BACKEND_RESERVA = {
+  idCancha: canchaSelect,
+  nombreUsuario: clienteInput,
+  telefono: telefonoInput,
+  fechaReserva: fechaInput,
+  horaInicio: horaInicioInput,
+};
 
 const regex = {
   nombre: /^[\p{L}][\p{L}\s.'’\-]{2,59}$/u,
@@ -36,152 +54,143 @@ const regex = {
   hora: /^(?:[01]\d|2[0-3]):[0-5]\d$/,
 };
 
-const clienteInput    = document.querySelector("#clienteInput");
-const telefonoInput   = document.querySelector("#telefonoInput");
-const fechaInput      = document.querySelector("#fechaInput");
-const horaInicioInput = document.querySelector("#horaInicioInput");
+let canchas = [];
+let reservas = [];
+let precioCanchaActual = 0;
+let guardando = false;
 
-// Helper: fecha de hoy en formato YYYY-MM-DD (zona local)
+// ---------- Utilidades ----------
+
+function escaparHtml(texto) {
+  return String(texto ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[c]);
+}
+
+// Solo deja pasar imágenes http(s) o data:image (evita javascript: y similares)
+function urlImagenSegura(url) {
+  const valor = String(url ?? "").trim();
+  if (!valor) return "";
+  if (/^data:image\/(png|jpe?g|gif|webp);base64,/i.test(valor)) return valor;
+  try {
+    const u = new URL(valor, window.location.href);
+    return ["http:", "https:"].includes(u.protocol) ? u.href : "";
+  } catch {
+    return "";
+  }
+}
+
+// El backend devuelve las horas como "HH:mm:ss"; en pantalla se usan "HH:mm"
+function horaCorta(hora) {
+  return String(hora ?? "").slice(0, 5);
+}
+
+function formatearPesos(valor) {
+  return "$ " + Number(valor || 0).toLocaleString("es-CO");
+}
+
+// Fecha de hoy en formato YYYY-MM-DD (zona local)
 function hoyISO() {
   const hoy = new Date();
-  const offset = hoy.getTimezoneOffset();
-  return new Date(hoy.getTime() - offset * 60000).toISOString().slice(0, 10);
+  return new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
-// Helper: fecha máxima permitida (hoy + 29 días = 30 días en total) en formato YYYY-MM-DD
+// Fecha máxima permitida (hoy + 29 días) en formato YYYY-MM-DD
 function maxFechaReservaISO() {
   const hoy = new Date();
-  const offset = hoy.getTimezoneOffset();
-  const localHoy = new Date(hoy.getTime() - offset * 60000);
-  localHoy.setUTCDate(localHoy.getUTCDate() + 29);
-  return localHoy.toISOString().slice(0, 10);
+  const local = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000);
+  local.setUTCDate(local.getUTCDate() + DIAS_MAXIMOS_RESERVA);
+  return local.toISOString().slice(0, 10);
 }
 
-// Aplica los atributos min y max al input de fecha para restringir la selección en el calendario
-function configurarLimitesFechaReserva() {
-  if (!fechaInput) return;
-  fechaInput.min = hoyISO();
-  fechaInput.max = maxFechaReservaISO();
+function fechaLegible(fechaISO) {
+  const [a, m, d] = String(fechaISO ?? "").split("-").map(Number);
+  if (!a || !m || !d) return fechaISO ?? "";
+  return new Date(a, m - 1, d).toLocaleDateString("es-CO", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric",
+  });
 }
 
-// Convierte una hora en formato "HH:MM" a minutos desde las 00:00
 function horaAMinutos(horaStr) {
   const [horas, minutos] = String(horaStr || "").split(":").map(Number);
   if (Number.isNaN(horas) || Number.isNaN(minutos)) return null;
   return horas * 60 + minutos;
 }
 
-// Formatea minutos desde las 00:00 como "HH:MM"
 function minutosAHora(totalMinutos) {
   const h = String(Math.floor(totalMinutos / 60)).padStart(2, "0");
   const m = String(totalMinutos % 60).padStart(2, "0");
   return `${h}:${m}`;
 }
 
-// Genera opciones de franjas de 1 hora ("09:00 - 10:00" hasta "20:00 - 21:00") con value "HH:MM"
-// Por defecto no deja ninguna hora seleccionada para exigir que el usuario elija una
-function cargarFranjasHorarias(valorSeleccionado = "") {
-  if (!horaInicioInput) return;
-
-  const inicioMin = horaAMinutos(RANGO_HORARIO.minimo);
-  const finMin = horaAMinutos(RANGO_HORARIO.maximo);
-  if (inicioMin === null || finMin === null) return;
-
-  horaInicioInput.innerHTML = '<option value="" selected disabled>Selecciona un horario</option>';
-
-  for (let actual = inicioMin; actual <= finMin; actual += 60) {
-    const horaInicioStr = minutosAHora(actual);
-    const horaFinStr = minutosAHora(actual + 60);
-    const opcion = document.createElement("option");
-    opcion.value = horaInicioStr;
-    opcion.textContent = `${horaInicioStr} - ${horaFinStr}`;
-    if (valorSeleccionado && horaInicioStr === valorSeleccionado) {
-      opcion.selected = true;
-    }
-    horaInicioInput.appendChild(opcion);
-  }
+function minutosActuales() {
+  const ahora = new Date();
+  return ahora.getHours() * 60 + ahora.getMinutes();
 }
 
-// Verifica si ya existe una reserva en la misma fecha cuya hora coincida o se cruce con el rango nuevo
-function tieneReservaEnMismaHoraMismoDia(fecha, horaInicio, duracionHoras = DURACION_FIJA, excluirId = null) {
-  const inicioNuevo = horaAMinutos(horaInicio);
-  const durNuevo = Number(duracionHoras) || DURACION_FIJA;
-  if (inicioNuevo === null) return false;
-  const finNuevo = inicioNuevo + durNuevo * 60;
+function canchaSeleccionada() {
+  return canchas.find((c) => String(c.idCancha) === String(canchaSelect.value)) ?? null;
+}
 
-  return reservas.some((r) => {
-    if (excluirId !== null && r.id === excluirId) return false;
-    if (r.fecha !== fecha) return false;
-    const inicioExistente = horaAMinutos(r.horaInicio);
-    const durExistente = Number(r.duracion) || DURACION_FIJA;
-    if (inicioExistente === null) return false;
-    const finExistente = inicioExistente + durExistente * 60;
+function estaActiva(reserva) {
+  return reserva.estadoReserva !== "CANCELADA";
+}
 
-    return r.horaInicio === horaInicio || (inicioNuevo < finExistente && finNuevo > inicioExistente);
+function configurarLimitesFechaReserva() {
+  fechaInput.min = hoyISO();
+  fechaInput.max = maxFechaReservaISO();
+}
+
+// Limpia las claves de localStorage de la versión anterior (ya todo vive en el backend)
+function limpiarDatosLocalesObsoletos() {
+  CLAVES_LOCALES_OBSOLETAS.forEach((clave) => localStorage.removeItem(clave));
+}
+
+// ---------- Sesión vencida ----------
+
+// Api.pedir ya cerró la sesión cuando responde 401; aquí se avisa y se manda a login
+function manejarSesionVencida(error) {
+  if (error?.status !== 401) return false;
+  Auth.guardarReservaPendiente();
+  Swal.fire({
+    icon: "info",
+    title: "Tu sesión venció",
+    text: "Vuelve a iniciar sesión para continuar con tu reserva.",
+    confirmButtonText: "Ir a iniciar sesión",
+    allowOutsideClick: false,
+  }).then(() => {
+    window.location.href = "login.html";
   });
+  return true;
 }
 
-// Lee nombre y teléfono del usuario autenticado desde la sesión (sessionStorage)
-function obtenerDatosUsuarioActual() {
-  try {
-    const rawSesion =
-      sessionStorage.getItem(CLAVE_SESION_USUARIO) ||
-      localStorage.getItem(CLAVE_SESION_USUARIO);
-    if (!rawSesion) return { nombreUsuario: "", telefono: "" };
-
-    const sesion = JSON.parse(rawSesion);
-    const fuente = sesion?.usuario || sesion?.user || sesion || {};
-
-    const nombre = String(
-      fuente.nombre || fuente.nombreUsuario || fuente.usuario || fuente.name || ""
-    ).trim();
-    const telefono = String(
-      fuente.telefono || fuente.celular || fuente.phone || fuente.telefonoContacto || ""
-    ).trim();
-
-    return { nombreUsuario: nombre, telefono };
-  } catch {
-    return { nombreUsuario: "", telefono: "" };
-  }
-}
-
-// Autocompleta #clienteInput y #telefonoInput si están vacíos usando datos extra o la sesión activa
-function autocompletarDatosUsuario(datosExtra = {}) {
-  const usuarioSesion = obtenerDatosUsuarioActual();
-  const nombre = String(datosExtra.nombreUsuario || usuarioSesion.nombreUsuario || "").trim();
-  const telefono = String(datosExtra.telefono || usuarioSesion.telefono || "").trim();
-
-  if (clienteInput && !clienteInput.value.trim() && nombre) {
-    clienteInput.value = nombre;
-  }
-  if (telefonoInput && !telefonoInput.value.trim() && telefono) {
-    telefonoInput.value = telefono;
-  }
-}
+// ---------- Validación ----------
 
 const camposReserva = [
-  { el: canchaSelect, validar: (v) => Boolean(v) && canchas.some((c) => c.id == v) },
+  { el: canchaSelect, validar: (v) => Boolean(v) && canchas.some((c) => String(c.idCancha) === String(v)) },
   { el: clienteInput, validar: (v) => regex.nombre.test(v.trim()) },
   { el: telefonoInput, validar: (v) => regex.telefono.test(v.trim()) },
-  {
-    el: fechaInput,
-    // Valida que la fecha esté dentro del rango permitido (hoy hasta +29 días)
-    validar: (v) => Boolean(v) && v >= hoyISO() && v <= maxFechaReservaISO(),
-  },
-  {
-    el: horaInicioInput,
-    validar: (v) => regex.hora.test(v) && v >= RANGO_HORARIO.minimo && v <= RANGO_HORARIO.maximo,
-  },
+  { el: fechaInput, validar: (v) => Boolean(v) && v >= hoyISO() && v <= maxFechaReservaISO() },
+  { el: horaInicioInput, validar: (v) => regex.hora.test(v) && franjaDisponible(v) },
 ];
 
-function mostrarEstadoCampo(campo, correcto) {
-  // Soporta .admin-field, .mb-3 y .col-6 / .col-7 como contenedores de validación
-  const contenedor = campo.el.closest(".admin-field, .mb-3, .col-6, .col-7");
+function contenedorDe(el) {
+  return el.closest(".admin-field, .mb-3, .col-6, .col-7");
+}
+
+function mostrarEstadoCampo(campo, correcto, mensaje = "") {
+  const contenedor = contenedorDe(campo.el);
   campo.el.classList.toggle("is-valid", correcto);
   campo.el.classList.toggle("is-invalid", !correcto);
   if (contenedor) {
+    const invalido = contenedor.querySelector(".invalid-feedback");
+    if (invalido) {
+      // Guarda el texto original del HTML para restaurarlo después de un error del backend
+      if (invalido.dataset.original === undefined) invalido.dataset.original = invalido.textContent;
+      invalido.textContent = mensaje || invalido.dataset.original;
+      invalido.classList.toggle("d-block", !correcto);
+    }
     contenedor.querySelector(".valid-feedback")?.classList.toggle("d-block", correcto);
-    contenedor.querySelector(".invalid-feedback")?.classList.toggle("d-block", !correcto);
   }
   return correcto;
 }
@@ -190,318 +199,539 @@ function validarCampo(campo) {
   return mostrarEstadoCampo(campo, campo.validar(campo.el.value));
 }
 
+function limpiarValidacionesReserva() {
+  camposReserva.forEach(({ el }) => {
+    el.classList.remove("is-valid", "is-invalid");
+    const contenedor = contenedorDe(el);
+    contenedor?.querySelector(".valid-feedback")?.classList.remove("d-block");
+    const invalido = contenedor?.querySelector(".invalid-feedback");
+    if (invalido) {
+      invalido.classList.remove("d-block");
+      if (invalido.dataset.original !== undefined) invalido.textContent = invalido.dataset.original;
+    }
+  });
+}
+
+// Pinta en el formulario los errores por campo que manda el backend (400 con "campos")
+function aplicarErroresBackend(campos = {}) {
+  let alguno = false;
+  Object.entries(campos).forEach(([nombre, mensaje]) => {
+    const el = CAMPOS_BACKEND_RESERVA[nombre];
+    const campo = camposReserva.find((c) => c.el === el);
+    if (!campo) return;
+    mostrarEstadoCampo(campo, false, mensaje);
+    alguno = true;
+  });
+  if (alguno) formularioReserva.querySelector(".is-invalid")?.focus();
+  return alguno;
+}
+
 camposReserva.forEach((campo) => {
   campo.el.addEventListener("blur", () => validarCampo(campo));
-  campo.el.addEventListener("input", () => {
-    if (campo.el.classList.contains("is-valid") || campo.el.classList.contains("is-invalid")) validarCampo(campo);
-  });
-  campo.el.addEventListener("change", () => {
-    if (campo.el.classList.contains("is-valid") || campo.el.classList.contains("is-invalid")) validarCampo(campo);
+  ["input", "change"].forEach((evento) => {
+    campo.el.addEventListener(evento, () => {
+      if (campo.el.classList.contains("is-valid") || campo.el.classList.contains("is-invalid")) {
+        validarCampo(campo);
+      }
+    });
   });
 });
 
-let canchas = JSON.parse(localStorage.getItem(CLAVE_CANCHA) || "[]");
-let reservas = JSON.parse(localStorage.getItem(CLAVE_RESERVA) || "[]");
-let precioCanchaActual = 0;
-let preseleccionActual = null;
-let editandoId = null;
+// ---------- Choques de horario ----------
 
-function formatearPesos(valor) {
-  return "$ " + Number(valor).toLocaleString("es-CO");
-}
+// Devuelve el motivo por el que una franja no se puede reservar, o "" si está libre.
+// Solo se conocen las reservas propias (o todas si es admin); el backend valida el resto.
+function motivoFranjaOcupada(fecha, horaInicio, idCancha) {
+  if (!fecha || !horaInicio) return "";
 
-function formatearServicios(servicios) {
-  if (!servicios) return "";
-  if (typeof servicios === "string") return servicios;
-  if (Array.isArray(servicios)) return servicios.join(" · ");
-  return Object.entries(servicios)
-    .filter(([, ok]) => Boolean(ok))
-    .map(([k]) => SERVICIOS_LABEL[k] || k)
-    .join(" · ");
-}
+  const inicioNuevo = horaAMinutos(horaInicio);
+  if (inicioNuevo === null) return "";
+  const finNuevo = inicioNuevo + DURACION_FIJA * 60;
 
-function obtenerHorario(c, extra = {}) {
-  if (c?.disponibilidad?.horaInicio && c?.disponibilidad?.horaFin) {
-    return `${c.disponibilidad.horaInicio} - ${c.disponibilidad.horaFin}`;
+  if (fecha === hoyISO() && inicioNuevo <= minutosActuales()) return "ya pasó";
+
+  const activasDelDia = reservas.filter((r) => estaActiva(r) && r.fechaReserva === fecha);
+
+  const ocupadaEnCancha = activasDelDia.some(
+    (r) => String(r.idCancha) === String(idCancha) && horaCorta(r.horaInicio) === horaInicio
+  );
+  if (ocupadaEnCancha) return "reservada";
+
+  // Un cliente no puede tener dos partidos cruzados el mismo día, aunque sea en otra cancha.
+  // El admin ve las reservas de todos, así que esta regla no aplica para él.
+  if (!Auth.esAdmin()) {
+    const cruzaConPropia = activasDelDia.some((r) => {
+      const inicio = horaAMinutos(horaCorta(r.horaInicio));
+      if (inicio === null) return false;
+      const fin = inicio + (Number(r.duracion) || DURACION_FIJA) * 60;
+      return inicioNuevo < fin && finNuevo > inicio;
+    });
+    if (cruzaConPropia) return "ya tienes otra reserva";
   }
-  return c?.horario || extra.canchaHorario || "";
+
+  return "";
 }
 
-function mostrarInfoCancha(c, extra = {}) {
-  if (!infoCanchaForm) return;
-  const horario = obtenerHorario(c, extra);
-  const servicios = formatearServicios(c?.servicios ?? extra.canchaServicios);
-  const desc = c?.descripcion || extra.canchaDescripcion || "";
-  const partes = [desc, horario ? `Horario: ${horario}` : "", servicios ? `Incluye: ${servicios}` : ""].filter(Boolean);
-  infoCanchaForm.textContent = partes.join(" · ");
-  infoCanchaForm.classList.toggle("d-none", partes.length === 0);
+function franjaDisponible(horaInicio) {
+  const opcion = [...horaInicioInput.options].find((o) => o.value === horaInicio);
+  return Boolean(opcion) && !opcion.disabled;
 }
 
-function cargarCanchasEnSelect() {
-  canchaSelect.innerHTML = '<option value="" selected disabled>Selecciona una cancha</option>';
-  if (canchas.length === 0) {
-    const opcion = document.createElement("option");
-    opcion.disabled = true;
-    opcion.textContent = "No hay canchas registradas";
-    canchaSelect.appendChild(opcion);
-    canchaSelect.disabled = true;
+// ---------- Franjas horarias ----------
+
+// Genera franjas de 1 hora dentro del horario de la cancha (desde la apertura hasta
+// la última hora completa antes del cierre) y deshabilita las que no se pueden usar
+function cargarFranjasHorarias(valorDeseado = horaInicioInput.value) {
+  const cancha = canchaSeleccionada();
+  horaInicioInput.innerHTML = "";
+
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.disabled = true;
+  placeholder.selected = true;
+  horaInicioInput.appendChild(placeholder);
+
+  if (!cancha) {
+    placeholder.textContent = "Selecciona primero una cancha";
+    horaInicioInput.disabled = true;
     return;
   }
-  canchaSelect.disabled = false;
-  canchas.forEach((cancha) => {
+
+  const apertura = horaAMinutos(horaCorta(cancha.horaApertura));
+  const cierre = horaAMinutos(horaCorta(cancha.horaCierre));
+  horaInicioInput.disabled = false;
+
+  if (apertura === null || cierre === null || cierre - apertura < DURACION_FIJA * 60) {
+    placeholder.textContent = "Esta cancha no tiene horario disponible";
+    horaInicioInput.disabled = true;
+    return;
+  }
+
+  placeholder.textContent = "Selecciona un horario";
+  const fecha = fechaInput.value;
+  let seleccionada = false;
+
+  for (let actual = apertura; actual + DURACION_FIJA * 60 <= cierre; actual += 60) {
+    const inicio = minutosAHora(actual);
+    const fin = minutosAHora(actual + DURACION_FIJA * 60);
+    const motivo = motivoFranjaOcupada(fecha, inicio, cancha.idCancha);
+
     const opcion = document.createElement("option");
-    opcion.value = cancha.id;
-    opcion.textContent = `${cancha.titulo} - ${cancha.categoria}`;
-    opcion.dataset.precio = cancha.precio;
-    canchaSelect.appendChild(opcion);
-  });
-}
+    opcion.value = inicio;
+    opcion.textContent = motivo ? `${inicio} - ${fin} (${motivo})` : `${inicio} - ${fin}`;
+    opcion.disabled = Boolean(motivo);
 
-// Aplica cancha, fecha, hora y datos de usuario enviados desde catálogo, Reserva rápida o sesión
-function aplicarPreseleccion() {
-  const params = new URLSearchParams(window.location.search);
-  const raw = localStorage.getItem(CLAVE_PRESELECCION);
-  let d = null;
-  if (raw) { try { d = JSON.parse(raw); } catch { d = null; } }
-  preseleccionActual = d;
-
-  const canchaId = d?.canchaId ?? params.get("cancha") ?? "";
-  const encontrada = canchas.find((c) => String(c.id) === String(canchaId));
-  if (encontrada) {
-    canchaSelect.value = encontrada.id;
-    precioCanchaActual = Number(encontrada.precio) || 0;
-  } else if (d?.canchaPrecio) {
-    precioCanchaActual = Number(d.canchaPrecio) || 0;
+    if (!motivo && valorDeseado === inicio) {
+      opcion.selected = true;
+      seleccionada = true;
+    }
+    horaInicioInput.appendChild(opcion);
   }
 
-  mostrarInfoCancha(encontrada, d || {});
+  if (!seleccionada) horaInicioInput.value = "";
 
-  const fecha = d?.fecha || params.get("fecha") || "";
-  const hora = d?.horaInicio || params.get("hora") || "";
-  if (fecha) fechaInput.value = fecha;
-  if (hora) {
-    cargarFranjasHorarias(hora);
-    horaInicioInput.value = hora;
-  } else {
-    horaInicioInput.value = "";
+  // Si el campo ya mostraba validación, se recalcula con las nuevas franjas
+  if (horaInicioInput.classList.contains("is-valid") || horaInicioInput.classList.contains("is-invalid")) {
+    validarCampo(camposReserva.find((c) => c.el === horaInicioInput));
   }
-
-  // Rellena nombre y teléfono del usuario autenticado al abrir reserva.html
-  autocompletarDatosUsuario(d || {});
-
-  if (raw) localStorage.removeItem(CLAVE_PRESELECCION);
-  actualizarCostoTotal();
 }
 
-// Como la duración es fija de 1 hora, el costo total corresponde a 1 hora de la cancha
+// ---------- Canchas ----------
+
+function mostrarInfoCancha(cancha) {
+  if (!infoCanchaForm) return;
+  if (!cancha) {
+    infoCanchaForm.textContent = "";
+    infoCanchaForm.classList.add("d-none");
+    return;
+  }
+  const partes = [
+    cancha.descripcion,
+    `Horario: ${horaCorta(cancha.horaApertura)} - ${horaCorta(cancha.horaCierre)}`,
+    cancha.cantidadJugadores ? `Hasta ${cancha.cantidadJugadores} jugadores` : "",
+    cancha.ubicacion ? `Ubicación: ${cancha.ubicacion}` : "",
+    `${formatearPesos(cancha.precio)} / hora`,
+  ].filter(Boolean);
+  infoCanchaForm.textContent = partes.join(" · ");
+  infoCanchaForm.classList.remove("d-none");
+}
+
 function actualizarCostoTotal() {
   const total = precioCanchaActual * DURACION_FIJA;
   costoInput.textContent = formatearPesos(total);
   return total;
 }
 
-function limpiarValidacionesReserva() {
-  camposReserva.forEach(({ el }) => {
-    el.classList.remove("is-valid", "is-invalid");
-    const contenedor = el.closest(".admin-field, .mb-3, .col-6, .col-7");
-    contenedor?.querySelector(".valid-feedback")?.classList.remove("d-block");
-    contenedor?.querySelector(".invalid-feedback")?.classList.remove("d-block");
+function seleccionarCancha(idCancha) {
+  canchaSelect.value = idCancha ?? "";
+  const cancha = canchaSeleccionada();
+  if (!cancha) canchaSelect.value = "";
+  precioCanchaActual = Number(cancha?.precio) || 0;
+  mostrarInfoCancha(cancha);
+  actualizarCostoTotal();
+  cargarFranjasHorarias();
+}
+
+function ponerMensajeEnSelectCanchas(texto) {
+  canchaSelect.innerHTML = "";
+  const opcion = document.createElement("option");
+  opcion.value = "";
+  opcion.disabled = true;
+  opcion.selected = true;
+  opcion.textContent = texto;
+  canchaSelect.appendChild(opcion);
+  canchaSelect.disabled = true;
+}
+
+function cargarCanchasEnSelect() {
+  if (canchas.length === 0) {
+    ponerMensajeEnSelectCanchas("No hay canchas registradas");
+    return;
+  }
+  ponerMensajeEnSelectCanchas("Selecciona una cancha");
+  canchaSelect.disabled = false;
+  canchas.forEach((cancha) => {
+    const opcion = document.createElement("option");
+    opcion.value = cancha.idCancha;
+    opcion.textContent = cancha.categoria
+      ? `${cancha.nombreCancha} - ${cancha.categoria}`
+      : cancha.nombreCancha;
+    canchaSelect.appendChild(opcion);
   });
 }
 
-function resetearEstadoForm() {
-  editandoId = null;
-  preseleccionActual = null;
-  configurarLimitesFechaReserva();
-  cargarFranjasHorarias("");
-  horaInicioInput.value = "";
-  precioCanchaActual = 0;
-  mostrarInfoCancha(null);
-  // Restaura nombre y teléfono del usuario en sesión tras limpiar o guardar
-  autocompletarDatosUsuario();
-  actualizarCostoTotal();
+async function cargarCanchas() {
+  ponerMensajeEnSelectCanchas("Cargando canchas…");
+  try {
+    const datos = await Api.pedir("/api/canchas");
+    canchas = Array.isArray(datos) ? datos : [];
+    cargarCanchasEnSelect();
+    return true;
+  } catch (error) {
+    if (manejarSesionVencida(error)) return false;
+    canchas = [];
+    ponerMensajeEnSelectCanchas("No se pudieron cargar las canchas");
+    Swal.fire({
+      icon: "error",
+      title: "No se pudieron cargar las canchas",
+      text: error.message,
+      confirmButtonText: "Reintentar",
+    }).then((r) => {
+      if (r.isConfirmed) iniciarReservas();
+    });
+    return false;
+  }
 }
 
-formularioReserva.addEventListener("reset", () => {
-  setTimeout(() => {
-    limpiarValidacionesReserva();
-    resetearEstadoForm();
-  }, 0);
-});
-
-// ---------- Cambio de cancha ----------
-canchaSelect.addEventListener("change", function () {
-  const opcion = canchaSelect.selectedOptions[0];
-  const canchaObj = canchas.find((c) => c.id == canchaSelect.value);
-  precioCanchaActual = Number(canchaObj?.precio ?? opcion?.dataset.precio) || 0;
-  mostrarInfoCancha(canchaObj);
-  actualizarCostoTotal();
+canchaSelect.addEventListener("change", () => {
+  seleccionarCancha(canchaSelect.value);
   const campo = camposReserva.find((c) => c.el === canchaSelect);
   if (canchaSelect.classList.contains("is-valid") || canchaSelect.classList.contains("is-invalid")) {
     validarCampo(campo);
   }
 });
 
-// Carga una reserva confirmada en el formulario para editarla
-function editarReserva(id) {
-  const r = reservas.find((item) => item.id === id);
-  if (!r) return;
-  editandoId = r.id;
-  limpiarValidacionesReserva();
+// Al cambiar la fecha cambian las franjas ocupadas o pasadas
+fechaInput.addEventListener("change", () => cargarFranjasHorarias());
 
-  const canchaObj = canchas.find((c) => String(c.id) === String(r.canchaId));
-  if (canchaObj) {
-    canchaSelect.value = canchaObj.id;
-    precioCanchaActual = Number(canchaObj.precio) || 0;
-  } else {
-    canchaSelect.value = "";
-    precioCanchaActual = Number(r.costo) / (Number(r.duracion) || DURACION_FIJA) || 0;
-  }
+// ---------- Reservas: carga y render ----------
 
-  mostrarInfoCancha(canchaObj, r);
-  clienteInput.value = r.nombreUsuario;
-  telefonoInput.value = r.telefono;
-  fechaInput.value = r.fecha;
-  cargarFranjasHorarias(r.horaInicio);
-  horaInicioInput.value = r.horaInicio;
-  actualizarCostoTotal();
-  formularioReserva.scrollIntoView({ behavior: "smooth" });
+function rutaReservas() {
+  if (Auth.esAdmin()) return "/api/reservas";
+  const idUsuario = Sesion.leerPerfil()?.id;
+  return idUsuario ? `/api/reservas/usuario/${encodeURIComponent(idUsuario)}` : null;
 }
 
-// ---------- Submit ----------
-formularioReserva.addEventListener("submit", function (event) {
+function mostrarCargandoReservas() {
+  estadoVacio?.classList.add("d-none");
+  contador.textContent = "Cargando…";
+  listaReserva.innerHTML = `
+    <div class="text-center text-muted py-5">
+      <div class="spinner-border text-success mb-3" role="status" aria-hidden="true"></div>
+      <p class="mb-0">Cargando tus reservas…</p>
+    </div>`;
+}
+
+function mostrarErrorReservas(mensaje) {
+  estadoVacio?.classList.add("d-none");
+  contador.textContent = "Sin conexión";
+  listaReserva.innerHTML = `
+    <div class="text-center py-5">
+      <i class="bi bi-wifi-off display-5 text-muted d-block mb-3"></i>
+      <p class="text-muted mb-3">${escaparHtml(mensaje)}</p>
+      <button type="button" class="btn btn-outline-success btn-sm" id="btnReintentarReservas">
+        <i class="bi bi-arrow-clockwise me-1"></i> Reintentar
+      </button>
+    </div>`;
+  listaReserva.querySelector("#btnReintentarReservas").addEventListener("click", cargarReservas);
+}
+
+async function cargarReservas() {
+  const ruta = rutaReservas();
+  if (!ruta) {
+    mostrarErrorReservas("No se encontró tu usuario en la sesión. Vuelve a iniciar sesión.");
+    return;
+  }
+  mostrarCargandoReservas();
+  try {
+    const datos = await Api.pedir(ruta);
+    reservas = Array.isArray(datos) ? datos : [];
+    mostrarReservas();
+    cargarFranjasHorarias(); // las reservas cambian qué franjas están ocupadas
+  } catch (error) {
+    if (manejarSesionVencida(error)) return;
+    mostrarErrorReservas(error.message);
+  }
+}
+
+// Activas primero (por fecha y hora), canceladas al final
+function ordenarReservas(lista) {
+  return [...lista].sort((a, b) => {
+    if (estaActiva(a) !== estaActiva(b)) return estaActiva(a) ? -1 : 1;
+    const claveA = `${a.fechaReserva} ${horaCorta(a.horaInicio)}`;
+    const claveB = `${b.fechaReserva} ${horaCorta(b.horaInicio)}`;
+    return claveA.localeCompare(claveB);
+  });
+}
+
+function crearTarjetaReserva(reserva) {
+  const tarjeta = document.createElement("div");
+  tarjeta.className = "tarjeta";
+
+  const cancha = canchas.find((c) => String(c.idCancha) === String(reserva.idCancha));
+  const foto = urlImagenSegura(cancha?.fotoCancha);
+  const estado = ESTADOS_RESERVA[reserva.estadoReserva] ?? {
+    texto: reserva.estadoReserva || "Sin estado",
+    clase: "text-bg-secondary",
+  };
+  const nombreCancha = reserva.nombreCancha || cancha?.nombreCancha || "Cancha";
+  const horario = cancha ? `${horaCorta(cancha.horaApertura)} - ${horaCorta(cancha.horaCierre)}` : "";
+  const duracion = Number(reserva.duracion) || DURACION_FIJA;
+
+  tarjeta.innerHTML = `
+    ${foto ? `<img src="${escaparHtml(foto)}" alt="Foto de ${escaparHtml(nombreCancha)}" class="reserva-cancha-img">` : ""}
+    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+      <span class="badge ${estado.clase} rounded-pill">${escaparHtml(estado.texto)}</span>
+      <small class="text-muted">Código #${escaparHtml(reserva.codigoReserva)}</small>
+    </div>
+    <p class="cancha">Cancha reservada: ${escaparHtml(nombreCancha)}${cancha?.categoria ? ` (${escaparHtml(cancha.categoria)})` : ""}</p>
+    ${horario ? `<p class="horario-cancha">Horario de la cancha: ${escaparHtml(horario)}</p>` : ""}
+    <p class="nombresuario">Nombre del usuario: ${escaparHtml(reserva.nombreUsuario)}</p>
+    <p class="telefono">Número de teléfono: ${escaparHtml(reserva.telefono)}</p>
+    <p class="fecha">Fecha de reserva: ${escaparHtml(fechaLegible(reserva.fechaReserva))}</p>
+    <p class="horainicio">Hora de inicio del partido: ${escaparHtml(horaCorta(reserva.horaInicio))}</p>
+    <p class="duracion">Duración del partido: ${duracion} ${duracion === 1 ? "hora" : "horas"}</p>
+  `;
+
+  const costo = document.createElement("p");
+  costo.textContent = "El costo total es: " + formatearPesos(reserva.costo);
+  tarjeta.appendChild(costo);
+
+  // No existe edición en el backend: solo se puede cancelar mientras no esté cancelada
+  if (estaActiva(reserva)) {
+    const acciones = document.createElement("div");
+    acciones.className = "acciones-reserva";
+
+    const botonCancelar = document.createElement("button");
+    botonCancelar.type = "button";
+    botonCancelar.className = "botonEliminar";
+    botonCancelar.textContent = "Cancelar reserva";
+    botonCancelar.addEventListener("click", () => cancelarReserva(reserva, botonCancelar));
+
+    acciones.appendChild(botonCancelar);
+    tarjeta.appendChild(acciones);
+  }
+
+  return tarjeta;
+}
+
+function mostrarReservas() {
+  listaReserva.innerHTML = "";
+  ordenarReservas(reservas).forEach((reserva) => {
+    listaReserva.appendChild(crearTarjetaReserva(reserva));
+  });
+
+  const activas = reservas.filter(estaActiva).length;
+  contador.textContent = activas + (activas === 1 ? " reserva activa" : " reservas activas");
+  estadoVacio?.classList.toggle("d-none", reservas.length > 0);
+}
+
+// ---------- Cancelar ----------
+
+async function cancelarReserva(reserva, boton) {
+  const confirmacion = await Swal.fire({
+    icon: "warning",
+    title: "¿Cancelar esta reserva?",
+    text: `${reserva.nombreCancha ?? "Cancha"} · ${fechaLegible(reserva.fechaReserva)} a las ${horaCorta(reserva.horaInicio)}`,
+    showCancelButton: true,
+    confirmButtonText: "Sí, cancelar",
+    cancelButtonText: "No, mantener",
+    confirmButtonColor: "#dc3545",
+  });
+  if (!confirmacion.isConfirmed) return;
+
+  boton.disabled = true;
+  boton.textContent = "Cancelando…";
+
+  try {
+    const actualizada = await Api.pedir(
+      `/api/reservas/${encodeURIComponent(reserva.codigoReserva)}/cancelar`,
+      { metodo: "PATCH" }
+    );
+    reservas = reservas.map((r) =>
+      r.codigoReserva === reserva.codigoReserva
+        ? (actualizada?.codigoReserva ? actualizada : { ...r, estadoReserva: "CANCELADA" })
+        : r
+    );
+    mostrarReservas();
+    cargarFranjasHorarias(); // la franja vuelve a quedar libre
+    Swal.fire({
+      icon: "success",
+      title: "Reserva cancelada",
+      timer: 1600,
+      showConfirmButton: false,
+    });
+  } catch (error) {
+    if (manejarSesionVencida(error)) return;
+    boton.disabled = false;
+    boton.textContent = "Cancelar reserva";
+    Swal.fire({ icon: "error", title: "No se pudo cancelar", text: error.message });
+  }
+}
+
+// ---------- Crear reserva ----------
+
+function ponerBotonOcupado(ocupado) {
+  guardando = ocupado;
+  botonAgendar.disabled = ocupado;
+  botonAgendar.innerHTML = ocupado
+    ? '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span>Agendando…</span>'
+    : contenidoBotonAgendar;
+}
+
+formularioReserva.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (guardando) return;
+
   if (!camposReserva.map(validarCampo).every(Boolean)) {
     formularioReserva.querySelector(".is-invalid")?.focus();
     return;
   }
 
-  const duracion = DURACION_FIJA;
-
-  // Impide tener dos reservas en la misma hora/franja el mismo día (excluyendo la actual si se edita)
-  if (tieneReservaEnMismaHoraMismoDia(fechaInput.value, horaInicioInput.value, duracion, editandoId)) {
+  const cancha = canchaSeleccionada();
+  const motivo = motivoFranjaOcupada(fechaInput.value, horaInicioInput.value, cancha.idCancha);
+  if (motivo) {
     Swal.fire({
       icon: "warning",
       title: "Horario no disponible",
-      text: "Ya existe una reserva en la misma hora y el mismo día. Solo se permite una hora de juego por día sin repetir horario.",
+      text: motivo === "ya tienes otra reserva"
+        ? "Ya tienes una reserva activa que se cruza con ese horario ese día."
+        : "Esa franja ya no está disponible. Elige otra.",
     });
+    cargarFranjasHorarias();
     return;
   }
 
-  const costoTotal = precioCanchaActual * duracion;
-  const canchaObj = canchas.find((c) => c.id == canchaSelect.value);
-  const eraEdicion = editandoId !== null;
-
-  const datos = {
-    cancha: canchaObj?.titulo ?? preseleccionActual?.canchaTitulo ?? "Cancha",
-    canchaId: canchaSelect.value,
-    canchaCategoria: canchaObj?.categoria ?? preseleccionActual?.canchaCategoria ?? "",
-    canchaHorario: obtenerHorario(canchaObj, preseleccionActual || {}),
-    canchaServicios: formatearServicios(canchaObj?.servicios ?? preseleccionActual?.canchaServicios),
-    canchaImagen: canchaObj?.imagen || preseleccionActual?.canchaImagen || "",
+  // ReservaRequest: el costo, el usuario y el estado los pone el backend
+  const cuerpo = {
+    idCancha: Number(cancha.idCancha),
     nombreUsuario: clienteInput.value.trim(),
     telefono: telefonoInput.value.trim(),
-    fecha: fechaInput.value,
+    fechaReserva: fechaInput.value,
     horaInicio: horaInicioInput.value,
-    duracion,
-    costo: costoTotal,
+    duracion: DURACION_FIJA,
   };
 
-  if (eraEdicion) {
-    reservas = reservas.map((r) => (r.id === editandoId ? { ...r, ...datos } : r));
-  } else {
-    reservas.push({ id: Date.now(), ...datos });
+  ponerBotonOcupado(true);
+  try {
+    const creada = await Api.pedir("/api/reservas", { metodo: "POST", cuerpo });
+
+    if (creada?.codigoReserva) {
+      reservas.push(creada);
+    } else {
+      await cargarReservas();
+    }
+    mostrarReservas();
+    formularioReserva.reset(); // el listener de "reset" deja el formulario limpio
+
+    Swal.fire({
+      icon: "success",
+      title: "Reserva creada",
+      html: `
+        ${escaparHtml(creada?.nombreCancha ?? cancha.nombreCancha)}<br>
+        ${escaparHtml(fechaLegible(cuerpo.fechaReserva))} a las ${escaparHtml(cuerpo.horaInicio)}<br>
+        <strong>Total: ${escaparHtml(formatearPesos(creada?.costo ?? precioCanchaActual * DURACION_FIJA))}</strong><br>
+        <small class="text-muted">Estado: ${escaparHtml(ESTADOS_RESERVA[creada?.estadoReserva]?.texto ?? "Pendiente de anticipo")}</small>`,
+    });
+  } catch (error) {
+    if (manejarSesionVencida(error)) return;
+    if (!aplicarErroresBackend(error.campos)) {
+      Swal.fire({ icon: "error", title: "No se pudo crear la reserva", text: error.message });
+    }
+    // Si el error fue por choque de horario, refresca para reflejar lo que hay en la base
+    if (error.status === 400 || error.status === 409) cargarFranjasHorarias();
+  } finally {
+    ponerBotonOcupado(false);
   }
-
-  localStorage.setItem(CLAVE_RESERVA, JSON.stringify(reservas));
-  mostrarReservas();
-  formularioReserva.reset();
-  limpiarValidacionesReserva();
-  resetearEstadoForm();
-
-  Swal.fire({
-    icon: "success",
-    title: eraEdicion ? "Reserva actualizada" : "Reserva creada",
-    text: `Total: ${formatearPesos(costoTotal)}`,
-    timer: 1800,
-    showConfirmButton: false,
-  });
 });
 
-// ---------- Render de reservas ----------
-function mostrarReservas() {
-  listaReserva.innerHTML = "";
+// ---------- Limpiar formulario ----------
 
-  reservas.forEach(function (reserva) {
-    const tarjetaReserva = document.createElement("div");
-    tarjetaReserva.className = "tarjeta";
-
-    const canchaObj = canchas.find((c) => String(c.id) === String(reserva.canchaId));
-    const foto = reserva.canchaImagen || canchaObj?.imagen || "";
-    const servicios = reserva.canchaServicios || formatearServicios(canchaObj?.servicios);
-    const horario = reserva.canchaHorario || obtenerHorario(canchaObj);
-
-    tarjetaReserva.innerHTML = `
-      ${foto ? `<img src="${foto}" alt="Foto de ${reserva.cancha}" class="reserva-cancha-img">` : ""}
-      <p class="cancha">Cancha reservada: ${reserva.cancha}${reserva.canchaCategoria ? ` (${reserva.canchaCategoria})` : ""}</p>
-      ${horario ? `<p class="horario-cancha">Horario: ${horario}</p>` : ""}
-      ${servicios ? `<p class="servicios-cancha">Incluye: ${servicios}</p>` : ""}
-      <p class="nombresuario">Nombre del usuario: ${reserva.nombreUsuario}</p>
-      <p class="telefono">Número de teléfono: ${reserva.telefono}</p>
-      <p class="fecha">Fecha de reserva: ${reserva.fecha}</p>
-      <p class="horainicio">Hora de inicio del partido: ${reserva.horaInicio}</p>
-      <p class="duracion">Duración del partido: ${reserva.duracion} hora</p>
-    `;
-
-    const costo = document.createElement("p");
-    costo.textContent = "El costo total es: " + formatearPesos(reserva.costo);
-    tarjetaReserva.appendChild(costo);
-
-    const acciones = document.createElement("div");
-    acciones.className = "acciones-reserva";
-
-    const botonEditar = document.createElement("button");
-    botonEditar.type = "button";
-    botonEditar.className = "botonEditar";
-    botonEditar.textContent = "Editar reserva";
-    botonEditar.addEventListener("click", () => editarReserva(reserva.id));
-
-    const botonBorrar = document.createElement("button");
-    botonBorrar.type = "button";
-    botonBorrar.className = "botonEliminar";
-    botonBorrar.textContent = "Eliminar reserva";
-    botonBorrar.addEventListener("click", () => eliminarReserva(reserva.id));
-
-    acciones.append(botonEditar, botonBorrar);
-    tarjetaReserva.appendChild(acciones);
-
-    listaReserva.appendChild(tarjetaReserva);
-  });
-
-  contador.textContent =
-    reservas.length + (reservas.length === 1 ? " reserva" : " reservas");
-
-  const emptyState = document.querySelector("#emptyState");
-  if (emptyState) {
-    emptyState.classList.toggle("d-none", reservas.length > 0);
-  }
+// Nombre y teléfono salen del perfil de la sesión (GET /api/usuarios/yo al iniciar sesión)
+function autocompletarDatosUsuario() {
+  const perfil = Sesion.leerPerfil();
+  if (!perfil) return;
+  if (!clienteInput.value.trim() && perfil.nombre) clienteInput.value = perfil.nombre;
+  if (!telefonoInput.value.trim() && perfil.telefono) telefonoInput.value = perfil.telefono;
 }
 
-// ---------- Eliminar ----------
-function eliminarReserva(id) {
-  if (editandoId === id) resetearEstadoForm();
-  reservas = reservas.filter((reserva) => reserva.id !== id);
-  localStorage.setItem(CLAVE_RESERVA, JSON.stringify(reservas));
-  mostrarReservas();
+function resetearEstadoForm() {
+  configurarLimitesFechaReserva();
+  seleccionarCancha("");
+  autocompletarDatosUsuario();
+}
+
+formularioReserva.addEventListener("reset", () => {
+  // Espera a que el navegador termine de limpiar los inputs
+  setTimeout(() => {
+    limpiarValidacionesReserva();
+    resetearEstadoForm();
+  }, 0);
+});
+
+// ---------- Preselección desde el catálogo o la reserva rápida ----------
+
+// Lee ?cancha=ID&fecha=YYYY-MM-DD&hora=HH:mm (solo URL; ya no se usa localStorage)
+function aplicarPreseleccion() {
+  const params = new URLSearchParams(window.location.search);
+
+  const fecha = params.get("fecha") ?? "";
+  if (fecha && fecha >= hoyISO() && fecha <= maxFechaReservaISO()) {
+    fechaInput.value = fecha;
+  }
+
+  const hora = horaCorta(params.get("hora") ?? "");
+  seleccionarCancha(params.get("cancha") ?? "");
+  if (canchaSelect.value && regex.hora.test(hora)) {
+    cargarFranjasHorarias(hora);
+  }
 }
 
 // ---------- Init ----------
-function iniciarReservas() {
+
+async function iniciarReservas() {
+  // Si no hay sesión, auth.js ya está redirigiendo a login
+  if (!Auth.estaAutenticado()) return;
+
+  limpiarDatosLocalesObsoletos();
   configurarLimitesFechaReserva();
-  cargarFranjasHorarias("");
-  cargarCanchasEnSelect();
-  aplicarPreseleccion();
-  mostrarReservas();
+  autocompletarDatosUsuario();
+  seleccionarCancha("");
+
+  // Las canchas van primero: la preselección y las fotos de las tarjetas dependen de ellas
+  const canchasCargadas = await cargarCanchas();
+  if (canchasCargadas) aplicarPreseleccion();
+  await cargarReservas();
 }
 
 if (document.readyState === "loading") {
