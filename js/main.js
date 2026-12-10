@@ -392,22 +392,13 @@ document.addEventListener("DOMContentLoaded", () => {
   // Carga las franjas horarias de 09:00 a 20:00 en el selector de hora
   poblarFranjasReservaRapida(inputHora);
 
-  // Guarda la preselección y redirige al instante a reserva.html con cancha, fecha y hora
+  // Redirige a reserva.html pasando cancha (idCancha), fecha y hora solo por la URL;
+  // reserva.js los aplica cuando termina de cargar las canchas del backend
   formRapido.addEventListener("submit", (e) => {
     e.preventDefault();
     const canchaId = selectCancha?.value || "";
     const fecha = inputFecha?.value || "";
     const horaInicio = inputHora?.value || "";
-
-    localStorage.setItem(
-      "preseleccionReservaParcheGol",
-      JSON.stringify({
-        origen: "rapida",
-        canchaId,
-        fecha,
-        horaInicio,
-      })
-    );
 
     const params = new URLSearchParams();
     if (canchaId) params.set("cancha", canchaId);

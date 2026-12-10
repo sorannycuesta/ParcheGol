@@ -53,7 +53,7 @@
         <div class="d-flex justify-content-between align-items-start gap-3">
           <div>
             <h2 class="fw-bold mb-1">Reservas</h2>
-            <p class="mb-0">Agenda una cancha y consulta las reservas guardadas en este dispositivo.</p>
+            <p class="mb-0">Agenda una cancha y consulta el estado de tus reservas.</p>
           </div>
           <span class="pg-heading-icon" aria-hidden="true"><i class="bi bi-calendar2-week"></i></span>
         </div>
@@ -78,21 +78,21 @@
                   <label class="form-label text-muted small fw-semibold">Cancha a reservar</label>
                   <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-dribbble"></i></span>
-                    <select class="form-select" id="canchaSelect" required>
-                      <option value="" selected disabled>Selecciona una cancha</option>
-
+                    <!-- Las canchas se cargan desde el backend (GET /api/canchas) en js/reserva.js -->
+                    <select class="form-select" id="canchaSelect" required disabled>
+                      <option value="" selected disabled>Cargando canchas…</option>
                     </select>
                   </div>
-
+                  <div class="invalid-feedback">Selecciona una cancha de la lista.</div>
                 </div>
 
-                <!-- esto tambien, info de la  cancha -->
+                <!-- Descripción, horario, jugadores, ubicación y precio de la cancha elegida -->
                 <div id="infoCanchaForm" class="small text-muted border border-secondary rounded-3 p-2 mb-3 d-none"></div>
 
                 <!-- dato cliente (autocompletado desde la sesión activa del usuario) -->
                 <div class="mb-3">
                   <label class="form-label text-muted small fw-semibold text-dark">Nombre usuario</label>
-                  <input type="text" class="form-control" id="clienteInput" placeholder="Ej. Luisa Sánchez" required>
+                  <input type="text" class="form-control" id="clienteInput" placeholder="Ej. Luisa Sánchez" maxlength="60" autocomplete="name" required>
                   <div class="valid-feedback">Nombre válido.</div>
                   <div class="invalid-feedback">Ingresa un nombre de 3 a 60 caracteres (letras y espacios).</div>
                 </div>
@@ -100,7 +100,7 @@
                 <!-- dato telefono (autocompletado desde la sesión / registro del usuario) -->
                 <div class="mb-3">
                   <label class="form-label text-muted small fw-semibold text-dark">Teléfono de contacto</label>
-                  <input type="tel" class="form-control" id="telefonoInput" placeholder="Ej. 3002676198" required>
+                  <input type="tel" class="form-control" id="telefonoInput" placeholder="Ej. 3002676198" maxlength="10" inputmode="numeric" autocomplete="tel" required>
                   <div class="valid-feedback">Teléfono válido.</div>
                   <div class="invalid-feedback">Ingresa un celular colombiano de 10 dígitos que empiece por 3.</div>
                 </div>
@@ -119,9 +119,10 @@
                 <div class="row g-2 mb-3 align-items-start">
                   <div class="col-7">
                     <label for="horaInicioInput" class="form-label text-muted small fw-semibold">Horario (franja de 1 hora)</label>
-                    <!-- Las opciones se generan desde js/reserva.js con formato "HH:MM - HH:MM" y value "HH:MM" -->
-                    <select class="form-select" id="horaInicioInput" required>
-                      <option value="" selected disabled>Selecciona un horario</option>
+                    <!-- js/reserva.js genera las franjas según el horario de la cancha elegida
+                         ("HH:MM - HH:MM", value "HH:MM") y deshabilita las pasadas u ocupadas -->
+                    <select class="form-select" id="horaInicioInput" required disabled>
+                      <option value="" selected disabled>Selecciona primero una cancha</option>
                     </select>
                     <div class="valid-feedback">Horario válido.</div>
                     <div class="invalid-feedback">Selecciona una franja horaria disponible.</div>
@@ -138,8 +139,11 @@
                 <div class="mb-4">
                   <span class="form-label text-muted small fw-semibold d-block mb-1">Costo total</span>
                   <div class="total-price-box">
-                    <span id="valorInput" class="fw-bold fs-5">$ 80.000</span>
+                    <span id="valorInput" class="fw-bold fs-5">$ 0</span>
                   </div>
+                  <small class="text-muted d-block mt-1">
+                    El valor final lo confirma el sistema al agendar. La reserva queda pendiente de anticipo.
+                  </small>
                 </div>
 
                 <!-- Agendar -->
@@ -171,14 +175,14 @@
                   id="contadorReservas">Reservas</span>
               </div>
               <h5 class="fw-bold mb-1">Reservas registradas</h5>
-              <p class="text-muted small mb-4">Tus reservas registradas apareceran en este listado.</p>
+              <p class="text-muted small mb-4">Tus reservas registradas aparecerán en este listado. Puedes cancelarlas mientras no estén canceladas.</p>
 
-              <!-- Espacio donde visualiza el cliente sus reservas -->
-              <div class="my-auto py-3" id="emptyState">
+              <!-- Se muestra solo cuando no hay reservas (js/reserva.js lo oculta mientras carga) -->
+              <div class="my-auto py-3 d-none" id="emptyState">
                 <div class="mb-3 opacity-50 text-center">
                   <i class="bi bi-calendar-x display-4 text-muted"></i>
                 </div>
-
+                <p class="text-muted text-center mb-0">Aún no tienes reservas. ¡Agenda tu primer partido!</p>
               </div>
               <div id="listaReservas" class="lista-reservas"></div>
             </div>

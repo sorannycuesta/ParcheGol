@@ -1,43 +1,45 @@
 // ============================================================
 // PARCHEGOL - Administración del catálogo de canchas
+// Conectado al backend: GET/POST/PUT/DELETE /api/canchas
+// Requiere config.js, sesion.js, api.js y auth.js cargados antes.
 // ============================================================
 
 const form = document.getElementById("formCancha");
 const listaCanchas = document.getElementById("listaCanchas");
-const CLAVE_CANCHA = "canchasParcheGol";
-const CLAVE_FORM = "formCanchas";
+// El borrador sigue en localStorage: es solo estado del formulario, no datos del negocio
 const CLAVE_BORRADOR = "borradorCancha";
 const botonSubmit = form.querySelector('button[type="submit"], button:not([type])');
-const textoSubmit = botonSubmit.textContent;
+const contenidoSubmit = botonSubmit.innerHTML;
+const CONTENIDO_EDITAR = '<i class="bi bi-check-circle me-2"></i>Guardar cambios';
 
+let idEnEdicion = null;   // null = creando, con valor = idCancha que se edita
+let imagenActual = null;  // fotoCancha (Base64) de la cancha que se edita
 
-let idEnEdicion = null;   // null = creando, con valor = editando esa cancha
-let imagenActual = null;  // imagen Base64 de la cancha que se edita
-
-// Mensajes y control para detectar canchas repetidas.
 const MENSAJE_IMAGEN = "Selecciona una imagen JPG, PNG o WEBP de máximo 5 MB.";
 const MENSAJE_IMAGEN_DUPLICADA = "Esta imagen ya está registrada en otra cancha. Elige una diferente.";
 let lecturaImagenId = 0;  // evita que una lectura vieja pise a la más reciente
 
-// Configuración del horario: cambia estos valores para ajustar
-// el rango permitido de apertura y cierre.
+// Rango permitido de apertura y cierre
 const RANGO_HORARIO = {
   minimo: "09:00",
   maximo: "20:00",
 };
 
-const TAMANO_MAXIMO_IMAGEN = 5 * 1024 * 1024; // 5 MB
+const TAMANO_MAXIMO_IMAGEN = 5 * 1024 * 1024; // 5 MB (archivo original)
 const EXTENSION_IMAGEN = /\.(jpe?g|png|webp)$/i;
+// La imagen se comprime antes de enviarla para no volver lento GET /api/canchas
+const IMAGEN_LADO_MAXIMO = 1280;
+const IMAGEN_CALIDAD = 0.8;
 
-// Expresiones regulares para validar los campos del formulario.
+// Expresiones regulares (iguales o más estrictas que CanchaRequest del backend)
 const regex = {
   titulo: /^[\p{L}\p{N}][\p{L}\p{N}\s.'’()\-]{2,49}$/u,
   descripcion: /^[\s\S]{20,300}$/,
   categoria: /^(Fútbol 5|Fútbol 7|Microfútbol)$/,
   hora: /^(?:[01]\d|2[0-3]):[0-5]\d$/,
-  capacidad: /^(?:[1-9]|[1-9]\d|100)$/,
+  capacidad: /^(?:[2-9]|[1-9]\d|100)$/, // backend: @Min(2)
   ubicacion: /^[\p{L}\p{N}][\p{L}\p{N}\s.,#°º\-/]{3,99}$/u,
-  precio:  /^(?:[1-9]\d{3}|[1-9]\d{4}|[1-2]\d{5}|300000)$/,
+  precio: /^(?:[1-9]\d{3}|[1-9]\d{4}|[1-2]\d{5}|300000)$/,
   maps: /^https?:\/\/(?:www\.)?(?:google\.[a-z.]+\/maps(?:[/?#]|$)|maps\.google\.[a-z.]+(?:[/?#]|$)|maps\.app\.goo\.gl(?:[/?#]|$)|goo\.gl\/maps(?:[/?#]|$))/i,
 };
 
@@ -52,26 +54,37 @@ const elementos = {
   horaFin: document.getElementById("horaFin"),
   capacidad: document.getElementById("capacidad"),
   ubicacion: document.getElementById("ubicacion"),
-  precio : document.getElementById("precio"),
+  precio: document.getElementById("precio"),
   maps: document.getElementById("enlaceMaps"),
   lista: document.getElementById("listaCanchas"),
   estadoVacio: document.getElementById("estadoVacio"),
   contadorCanchas: document.getElementById("contadorCanchas"),
   contadorDescripcion: document.getElementById("contadorDescripcion"),
-  errorDias: document.getElementById("errorDias"),
 };
 
-// Sincroniza los límites del selector horario con la configuración superior.
+// Nombre del campo en el backend -> input del formulario (para pintar error.campos)
+const CAMPOS_BACKEND = {
+  nombreCancha: elementos.titulo,
+  descripcion: elementos.descripcion,
+  categoria: elementos.categoria,
+  precio: elementos.precio,
+  horaApertura: elementos.horaInicio,
+  horaCierre: elementos.horaFin,
+  cantidadJugadores: elementos.capacidad,
+  ubicacion: elementos.ubicacion,
+  enlaceUbicacion: elementos.maps,
+  fotoCancha: elementos.imagen,
+};
+
 [elementos.horaInicio, elementos.horaFin].forEach((input) => {
   input.min = RANGO_HORARIO.minimo;
   input.max = RANGO_HORARIO.maximo;
 });
 
-// Lista en memoria: aquí se almacenan los registros capturados.
+// Canchas tal como las devuelve GET /api/canchas (CanchaResponse)
 let canchas = [];
-const vistasPrevias = new Map();
 let urlImagenSeleccionada = null;
-let siguienteId = 1;
+let imagenPreparada = null; // { archivo, base64 } para no comprimir dos veces
 
 const campos = [
   {
@@ -86,16 +99,15 @@ const campos = [
   { el: elementos.categoria, validar: (valor) => regex.categoria.test(valor) },
   {
     el: elementos.horaInicio,
-    validar: (valor) => esHoraValida(valor) && valor >= RANGO_HORARIO.minimo && valor < elementos.horaFin.value,
+    validar: (valor) => esHoraValida(valor) && valor < elementos.horaFin.value,
   },
   {
     el: elementos.horaFin,
-    validar: (valor) => esHoraValida(valor) && valor <= RANGO_HORARIO.maximo && valor > elementos.horaInicio.value,
+    validar: (valor) => esHoraValida(valor) && valor > elementos.horaInicio.value,
   },
   { el: elementos.capacidad, validar: (valor) => regex.capacidad.test(valor.trim()) },
   { el: elementos.ubicacion, validar: (valor) => regex.ubicacion.test(valor.trim()) },
   { el: elementos.precio, validar: (valor) => regex.precio.test(valor.trim()) },
-
   { el: elementos.maps, validar: (valor) => regex.maps.test(valor.trim()) },
 ];
 
@@ -103,15 +115,9 @@ function esHoraValida(valor) {
   return regex.hora.test(valor) && valor >= RANGO_HORARIO.minimo && valor <= RANGO_HORARIO.maximo;
 }
 
-// Lee las canchas guardadas. Se consulta localStorage para validar
-// contra lo que realmente está registrado, no solo contra la memoria.
-function canchasRegistradas() {
-  try {
-    const guardadas = JSON.parse(localStorage.getItem(CLAVE_CANCHA));
-    return Array.isArray(guardadas) ? guardadas : canchas;
-  } catch {
-    return canchas;
-  }
+// El backend devuelve las horas como "HH:mm:ss"; el input type="time" usa "HH:mm"
+function horaCorta(hora) {
+  return String(hora ?? "").slice(0, 5);
 }
 
 // Compara nombres sin distinguir mayúsculas, tildes ni espacios sobrantes.
@@ -127,27 +133,48 @@ function normalizarTexto(texto) {
 function tituloDuplicado(valor) {
   const titulo = normalizarTexto(valor);
   if (!titulo) return false;
-
-  return canchasRegistradas().some(
-    (cancha) => cancha.id !== idEnEdicion && normalizarTexto(cancha.titulo) === titulo
+  return canchas.some(
+    (cancha) => cancha.idCancha !== idEnEdicion && normalizarTexto(cancha.nombreCancha) === titulo
   );
 }
 
 function imagenDuplicada(imagenBase64) {
   if (!imagenBase64) return false;
-
-  return canchasRegistradas().some(
-    (cancha) => cancha.id !== idEnEdicion && cancha.imagen === imagenBase64
+  return canchas.some(
+    (cancha) => cancha.idCancha !== idEnEdicion && cancha.fotoCancha === imagenBase64
   );
 }
 
-function leerArchivoBase64(archivo) {
+// Reduce la imagen (máx. 1280 px, JPEG 80 %) y la devuelve en Base64
+function comprimirImagen(archivo) {
   return new Promise((resolve, reject) => {
-    const lector = new FileReader();
-    lector.onload = (evento) => resolve(evento.target.result);
-    lector.onerror = () => reject(lector.error);
-    lector.readAsDataURL(archivo);
+    const url = URL.createObjectURL(archivo);
+    const img = new Image();
+    img.onload = () => {
+      const escala = Math.min(1, IMAGEN_LADO_MAXIMO / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * escala);
+      canvas.height = Math.round(img.height * escala);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff"; // fondo blanco para PNG con transparencia
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", IMAGEN_CALIDAD));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("No se pudo leer la imagen."));
+    };
+    img.src = url;
   });
+}
+
+async function obtenerImagenPreparada(archivo) {
+  if (imagenPreparada?.archivo === archivo) return imagenPreparada.base64;
+  const base64 = await comprimirImagen(archivo);
+  imagenPreparada = { archivo, base64 };
+  return base64;
 }
 
 // El feedback base se guarda para poder restaurarlo cuando el error cambia.
@@ -211,13 +238,11 @@ campos.forEach((campo) => {
   });
 });
 
-// Contador de caracteres de la descripción.
 elementos.descripcion.addEventListener("input", () => {
   elementos.contadorDescripcion.textContent = elementos.descripcion.value.length;
 });
 
-// Imagen: extensión, tipo MIME y tamaño. La URL temporal solo se usa
-// para mostrar la vista previa dentro de esta sesión del navegador.
+// Imagen: extensión, tipo MIME y tamaño del archivo original.
 function validarImagen() {
   const archivo = elementos.imagen.files[0];
   const contenedor = elementos.imagen.closest(".admin-field");
@@ -225,10 +250,10 @@ function validarImagen() {
   const feedbackInvalido = contenedor.querySelector(".invalid-feedback");
   const mantieneImagen = idEnEdicion !== null && !archivo;
   const correcto = mantieneImagen || Boolean(
-  archivo &&
-  EXTENSION_IMAGEN.test(archivo.name) &&
-  ["image/jpeg", "image/png", "image/webp"].includes(archivo.type) &&
-  archivo.size <= TAMANO_MAXIMO_IMAGEN
+    archivo &&
+    EXTENSION_IMAGEN.test(archivo.name) &&
+    ["image/jpeg", "image/png", "image/webp"].includes(archivo.type) &&
+    archivo.size <= TAMANO_MAXIMO_IMAGEN
   );
 
   feedbackInvalido.textContent = MENSAJE_IMAGEN;
@@ -239,7 +264,7 @@ function validarImagen() {
   return correcto;
 }
 
-function mostrarImagenDuplicada() {
+function mostrarErrorImagen(mensaje) {
   const contenedor = elementos.imagen.closest(".admin-field");
   const feedbackValido = contenedor.querySelector(".valid-feedback");
   const feedbackInvalido = contenedor.querySelector(".invalid-feedback");
@@ -247,7 +272,7 @@ function mostrarImagenDuplicada() {
   elementos.imagen.classList.remove("is-valid");
   elementos.imagen.classList.add("is-invalid");
   feedbackValido.classList.remove("d-block");
-  feedbackInvalido.textContent = MENSAJE_IMAGEN_DUPLICADA;
+  feedbackInvalido.textContent = mensaje;
   feedbackInvalido.classList.add("d-block");
 }
 
@@ -261,104 +286,53 @@ function limpiarVistaPrevia() {
   elementos.placeholderImagen.hidden = false;
 }
 
+function mostrarVistaPrevia(src) {
+  if (!src) return;
+  elementos.vistaPrevia.src = src;
+  elementos.vistaPrevia.hidden = false;
+  elementos.placeholderImagen.hidden = true;
+}
+
 elementos.imagen.addEventListener("change", async () => {
   const lecturaId = ++lecturaImagenId;
   limpiarVistaPrevia();
   const archivo = elementos.imagen.files[0];
-    if (!archivo && idEnEdicion !== null) {
-    elementos.vistaPrevia.src = imagenActual;
-    elementos.vistaPrevia.hidden = false;
-    elementos.placeholderImagen.hidden = true;
+
+  if (!archivo && idEnEdicion !== null) {
+    mostrarVistaPrevia(imagenActual);
     validarImagen();
     return;
   }
   if (!validarImagen()) return;
 
   urlImagenSeleccionada = URL.createObjectURL(archivo);
-  elementos.vistaPrevia.src = urlImagenSeleccionada;
-  elementos.vistaPrevia.hidden = false;
-  elementos.placeholderImagen.hidden = true;
+  mostrarVistaPrevia(urlImagenSeleccionada);
 
-  // La misma foto no puede repetirse en otra cancha: se compara el Base64.
-  const imagenBase64 = await leerArchivoBase64(archivo);
-  if (lecturaId !== lecturaImagenId) return;
-  if (imagenDuplicada(imagenBase64)) {
-    mostrarImagenDuplicada();
+  // La misma foto no puede repetirse en otra cancha: se compara el Base64 comprimido.
+  try {
+    const imagenBase64 = await obtenerImagenPreparada(archivo);
+    if (lecturaId !== lecturaImagenId) return;
+    if (imagenDuplicada(imagenBase64)) mostrarErrorImagen(MENSAJE_IMAGEN_DUPLICADA);
+  } catch {
+    if (lecturaId === lecturaImagenId) mostrarErrorImagen("No se pudo procesar la imagen. Prueba con otra.");
   }
 });
 
-// Debe seleccionarse al menos un día.
-function validarDias() {
-  const seleccionados = document.querySelectorAll('input[name="dias"]:checked').length;
-  const correcto = seleccionados > 0;
-  elementos.errorDias.classList.toggle("d-block", !correcto);
-  return correcto;
-}
-
-document.querySelectorAll(".dia-checkbox").forEach((checkbox) => {
-  checkbox.addEventListener("change", validarDias);
-});
-
-function obtenerDiasSeleccionados() {
-  return Array.from(document.querySelectorAll('input[name="dias"]:checked'))
-    .map((checkbox) => checkbox.value);
-}
-
-function obtenerServiciosSeleccionados() {
+// Construye el CanchaRequest. idUsuarioAdmin no se envía: el backend lo toma del token.
+function capturarDatosCancha(fotoCancha) {
   return {
-    hidratacion: document.getElementById("hidratacion").checked,
-    petos: document.getElementById("petos").checked,
-    balones: document.getElementById("balones").checked,
-  };
-}
-
-// Captura los valores del formulario y construye el objeto que se agrega al catálogo.
-
-function capturarDatosCancha(imagenBase64, id = Date.now()) {
-  return {
-    id, // Usamos timestamp para asegurar un ID único y persistente
-    titulo: elementos.titulo.value.trim(),
+    nombreCancha: elementos.titulo.value.trim(),
     descripcion: elementos.descripcion.value.trim(),
-    imagen: imagenBase64, // Aquí guardamos el string en Base64 para que persista en localStorage
+    fotoCancha,
     categoria: elementos.categoria.value,
-    servicios: obtenerServiciosSeleccionados(),
-    disponibilidad: {
-      dias: obtenerDiasSeleccionados(),
-      horaInicio: elementos.horaInicio.value,
-      horaFin: elementos.horaFin.value,
-    },
-    capacidad: Number(elementos.capacidad.value),
+    precio: Number(elementos.precio.value),
+    horaApertura: elementos.horaInicio.value,
+    horaCierre: elementos.horaFin.value,
+    cantidadJugadores: Number(elementos.capacidad.value),
     ubicacion: elementos.ubicacion.value.trim(),
-    precio: elementos.precio.value,
-    enlaceMaps: elementos.maps.value.trim(),
+    enlaceUbicacion: elementos.maps.value.trim(),
   };
 }
-
-
-
-/* function capturarDatosCancha() {
-  const archivo = elementos.imagen.files[0];
-
-  return {
-    id: siguienteId++,
-    titulo: elementos.titulo.value.trim(),
-    descripcion: elementos.descripcion.value.trim(),
-    imagen: {
-      nombre: archivo.name,
-      tipo: archivo.type,
-    },
-    categoria: elementos.categoria.value,
-    servicios: obtenerServiciosSeleccionados(),
-    disponibilidad: {
-      dias: obtenerDiasSeleccionados(),
-      horaInicio: elementos.horaInicio.value,
-      horaFin: elementos.horaFin.value,
-    },
-    capacidad: Number(elementos.capacidad.value),
-    ubicacion: elementos.ubicacion.value.trim(),
-    enlaceMaps: elementos.maps.value.trim(),
-  };
-} */
 
 function crearElemento(tag, clase, texto) {
   const elemento = document.createElement(tag);
@@ -367,82 +341,68 @@ function crearElemento(tag, clase, texto) {
   return elemento;
 }
 
-// Pinta una tarjeta del catálogo para cada cancha agregada.
+// Pinta una tarjeta por cancha. Todo texto del backend va por textContent o escaparHtml.
 function mostrarCancha(cancha) {
-  elementos.estadoVacio?.remove();
-
   const tarjeta = crearElemento("article", "admin-court-card");
-  const imagen = crearElemento("img", "admin-court-image");
-  imagen.src = vistasPrevias.get(cancha.id);
-  imagen.alt = `Fotografía de ${cancha.titulo}`;
+
+  if (cancha.fotoCancha) {
+    const imagen = crearElemento("img", "admin-court-image");
+    imagen.src = cancha.fotoCancha;
+    imagen.alt = `Fotografía de ${cancha.nombreCancha}`;
+    tarjeta.append(imagen);
+  }
 
   const cuerpo = crearElemento("div", "admin-court-body");
   const encabezado = crearElemento("div", "admin-court-topline");
-  const titulo = crearElemento("h3", "admin-court-title", cancha.titulo);
+  const titulo = crearElemento("h3", "admin-court-title", cancha.nombreCancha);
   const categoria = crearElemento("span", "admin-category-tag", cancha.categoria);
   encabezado.append(titulo, categoria);
 
-  const descripcion = crearElemento("p", "admin-court-description", cancha.descripcion);
+  const descripcion = crearElemento("p", "admin-court-description", cancha.descripcion ?? "");
   const datos = crearElemento("div", "admin-court-details");
 
   const capacidad = crearElemento("span", "admin-detail-item");
   capacidad.innerHTML = '<i class="bi bi-people"></i>';
-  capacidad.append(document.createTextNode(` ${cancha.capacidad} jugadores`));
+  capacidad.append(document.createTextNode(` ${cancha.cantidadJugadores} jugadores`));
 
   const horario = crearElemento("span", "admin-detail-item");
   horario.innerHTML = '<i class="bi bi-clock"></i>';
-  horario.append(document.createTextNode(` ${cancha.disponibilidad.horaInicio} – ${cancha.disponibilidad.horaFin}`));
+  horario.append(document.createTextNode(` ${horaCorta(cancha.horaApertura)} – ${horaCorta(cancha.horaCierre)}`));
+  datos.append(capacidad, horario);
 
-  const dias = crearElemento("span", "admin-detail-item admin-days-detail");
-  dias.innerHTML = '<i class="bi bi-calendar-week"></i>';
-  dias.append(document.createTextNode(` ${cancha.disponibilidad.dias.join(", ")}`));
-  datos.append(capacidad, horario, dias);
-
-  const ubicacion = crearElemento("a", "admin-location-link", cancha.ubicacion);
-  ubicacion.href = cancha.enlaceMaps;
-  ubicacion.target = "_blank";
-  ubicacion.rel = "noopener noreferrer";
+  let ubicacion;
+  if (cancha.enlaceUbicacion) {
+    ubicacion = crearElemento("a", "admin-location-link");
+    ubicacion.href = cancha.enlaceUbicacion;
+    ubicacion.target = "_blank";
+    ubicacion.rel = "noopener noreferrer";
+  } else {
+    ubicacion = crearElemento("span", "admin-location-link");
+  }
   ubicacion.innerHTML = '<i class="bi bi-geo-alt me-1"></i>' + escaparHtml(cancha.ubicacion);
 
   const precio = crearElemento("span", "admin-detail-item");
   precio.innerHTML = '<i class="fa-solid fa-sack-dollar"></i>';
-  precio.append(document.createTextNode(`Precio: ${formatearPrecio(cancha.precio)}`));
-
-  const servicios = crearElemento("p", "admin-services");
-  const serviciosIncluidos = Object.entries(cancha.servicios)
-    .filter(([, incluido]) => incluido)
-    .map(([servicio]) => ({
-      hidratacion: "Hidratación",
-      petos: "Petos",
-      balones: "Balones",
-    })[servicio]);
-  servicios.textContent = serviciosIncluidos.length
-    ? `Incluye: ${serviciosIncluidos.join(" · ")}`
-    : "Sin servicios adicionales seleccionados";
-
-  
-
+  precio.append(document.createTextNode(` Precio: ${formatearPrecio(cancha.precio)}`));
 
   const acciones = crearElemento("div", "admin-card-actions");
   const botonEditar = crearElemento("button", "btn btn-sm btn-outline-primary editar", "Editar");
   botonEditar.type = "button";
-  botonEditar.dataset.id = cancha.id;
-  botonEditar.title = "Editar una cancha";
-  const botonEliminar = crearElemento("button", "btn btn-sm btn-outline-danger", "Eliminar");
-  botonEliminar.classList.add("eliminar");
-  botonEliminar.dataset.index = cancha.id;
+  botonEditar.dataset.id = cancha.idCancha;
+  botonEditar.title = "Editar esta cancha";
+  const botonEliminar = crearElemento("button", "btn btn-sm btn-outline-danger eliminar", "Eliminar");
   botonEliminar.type = "button";
-  botonEliminar.title = "Eliminar una entrada del catalogo";
+  botonEliminar.dataset.id = cancha.idCancha;
+  botonEliminar.title = "Eliminar esta cancha del catálogo";
   acciones.append(botonEditar, botonEliminar);
 
-  cuerpo.append(encabezado, descripcion, datos, ubicacion,  servicios, precio , acciones);
-  tarjeta.append(imagen, cuerpo);
+  cuerpo.append(encabezado, descripcion, datos, ubicacion, precio, acciones);
+  tarjeta.append(cuerpo);
   elementos.lista.prepend(tarjeta);
 }
 
-// Escapa el texto antes de insertarlo dentro del enlace de ubicación.
 function escaparHtml(texto) {
-  return texto.replace(/[&<>"']/g, (caracter) => ({
+  return String(texto ?? "").replace(/[&<>"']/g, (caracter) => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -472,94 +432,134 @@ function actualizarContador() {
   elementos.contadorCanchas.textContent = `${cantidad} ${cantidad === 1 ? "cancha" : "canchas"}`;
 }
 
+function repintarCanchas() {
+  listaCanchas.innerHTML = "";
+  if (canchas.length === 0 && elementos.estadoVacio) {
+    listaCanchas.append(elementos.estadoVacio);
+  }
+  canchas.forEach(mostrarCancha);
+  actualizarContador();
+}
+
+function mostrarErrorCarga(mensaje) {
+  listaCanchas.innerHTML = "";
+  elementos.contadorCanchas.textContent = "Sin conexión";
+  const aviso = crearElemento("div", "admin-empty-state");
+  aviso.append(
+    crearElemento("h3", null, "No se pudieron cargar las canchas"),
+    crearElemento("p", null, mensaje)
+  );
+  listaCanchas.append(aviso);
+}
+
+// Si el token venció, api.js ya cerró la sesión: solo queda avisar y mandar al login
+function manejarSesionVencida(error) {
+  if (error?.status !== 401) return false;
+  Swal.fire({ icon: "info", title: "Sesión vencida", text: error.message })
+    .then(() => (window.location.href = "login.html"));
+  return true;
+}
+
+// Pinta en cada input los errores por campo que devuelve el backend
+function aplicarErroresBackend(camposError) {
+  let primero = null;
+  Object.entries(camposError || {}).forEach(([nombre, mensaje]) => {
+    const input = CAMPOS_BACKEND[nombre];
+    if (!input) return;
+    if (input === elementos.imagen) mostrarErrorImagen(mensaje);
+    else mostrarEstadoCampo({ el: input }, false, mensaje);
+    primero ??= input;
+  });
+  primero?.focus();
+  return Boolean(primero);
+}
+
+async function cargarCanchas() {
+  elementos.contadorCanchas.textContent = "Cargando…";
+  try {
+    const datos = await Api.pedir("/api/canchas");
+    canchas = Array.isArray(datos) ? datos : [];
+    repintarCanchas();
+    actualizarCatalogoJson();
+  } catch (error) {
+    if (manejarSesionVencida(error)) return;
+    mostrarErrorCarga(error.message);
+  }
+}
+
 function limpiarValidaciones() {
   campos.forEach(({ el }) => {
     el.classList.remove("is-valid", "is-invalid");
     const contenedor = el.closest(".admin-field");
     contenedor?.querySelector(".valid-feedback")?.classList.remove("d-block");
-    contenedor?.querySelector(".invalid-feedback")?.classList.remove("d-block");
+    const feedback = contenedor?.querySelector(".invalid-feedback");
+    feedback?.classList.remove("d-block");
+    if (feedback && mensajesBase.has(feedback)) feedback.textContent = mensajesBase.get(feedback);
   });
   elementos.imagen.classList.remove("is-valid", "is-invalid");
   const bloqueImagen = elementos.imagen.closest(".admin-field");
   bloqueImagen.querySelector(".valid-feedback")?.classList.remove("d-block");
   bloqueImagen.querySelector(".invalid-feedback")?.classList.remove("d-block");
-  elementos.errorDias.classList.remove("d-block");
   elementos.contadorDescripcion.textContent = "0";
 }
 
-function eliminarCancha(evento) {
-  // Tu código aquí
-  
-  if( !evento.target.classList.contains("eliminar")){
-    return;
-  }else{
-    Swal.fire({
-  title: "Are you sure?",
-  text: "You won't be able to revert this!",
-  icon: "warning",
-  showCancelButton: true,
-  confirmButtonColor: "#3085d6",
-  cancelButtonColor: "#d33",
-  confirmButtonText: "Yes, delete it!"
-}).then((result) => {
-  if (result.isConfirmed){ Swal.fire({
-    title: "Deleted!",
-    text: "Your file has been deleted.",
-    icon: "success"
+async function eliminarCancha(evento) {
+  const boton = evento.target.closest(".eliminar");
+  if (!boton) return;
+
+  const idCancha = Number(boton.dataset.id);
+  const cancha = canchas.find((c) => c.idCancha === idCancha);
+
+  const respuesta = await Swal.fire({
+    title: "¿Eliminar esta cancha?",
+    text: `Se eliminará «${cancha?.nombreCancha ?? "la cancha"}» del catálogo. Esta acción no se puede deshacer.`,
+    icon: "warning",
+    showCancelButton: true,
+    confirmButtonColor: "#d33",
+    cancelButtonColor: "#6c757d",
+    confirmButtonText: "Sí, eliminar",
+    cancelButtonText: "Cancelar",
   });
-  
-  let idCancha = Number(evento.target.dataset.index);
-  if (idCancha === idEnEdicion) form.reset();
-   
-    canchas.splice(Number(canchas.findIndex(element => element.id == idCancha)),1);
+  if (!respuesta.isConfirmed) return;
 
-    guardarCancha();
-
-    const encontrarCancha = evento.target.closest(".admin-court-card");
-    encontrarCancha.remove();
-   
-    actualizarContador();
-}
-   
-});
- 
+  boton.disabled = true;
+  try {
+    await Api.pedir(`/api/canchas/${idCancha}`, { metodo: "DELETE" });
+    if (idCancha === idEnEdicion) {
+      form.reset();
+      limpiarTodo();
+    }
+    await cargarCanchas();
+    Swal.fire({ icon: "success", title: "Cancha eliminada", timer: 1500, showConfirmButton: false });
+  } catch (error) {
+    boton.disabled = false;
+    if (manejarSesionVencida(error)) return;
+    // 409: la cancha tiene reservas (llave foránea); el mensaje del backend es genérico
+    const mensaje = error.status === 409
+      ? "No se puede eliminar: la cancha tiene reservas asociadas."
+      : error.message;
+    Swal.fire({ icon: "error", title: "No se pudo eliminar", text: mensaje });
   }
-
 }
 
-function guardarCancha(){
-
-      localStorage.setItem(CLAVE_CANCHA, JSON.stringify(canchas));
-
-}
-
-
+// Cuenta como "con datos" solo lo que difiere de los valores por defecto del formulario
 function formularioTieneDatos() {
-  return campos.some(({ el }) => el.value.trim() !== "") ||
-    elementos.imagen.files.length > 0 ||
-    obtenerDiasSeleccionados().length > 0 ||
-    Object.values(obtenerServiciosSeleccionados()).some(Boolean);
+  return campos.some(({ el }) => el.value.trim() !== "" && el.value !== el.defaultValue) ||
+    elementos.imagen.files.length > 0;
 }
 
-// Sirve para editar y para restaurar el borrador (misma forma de objeto).
+// Sirve para editar (CanchaResponse) y para restaurar el borrador (CanchaRequest)
 function rellenarFormulario(cancha) {
-  elementos.titulo.value = cancha.titulo;
-  elementos.descripcion.value = cancha.descripcion;
-  elementos.categoria.value = cancha.categoria;
-  elementos.horaInicio.value = cancha.disponibilidad.horaInicio;
-  elementos.horaFin.value = cancha.disponibilidad.horaFin;
-  elementos.capacidad.value = cancha.capacidad || "";
-  elementos.ubicacion.value = cancha.ubicacion;
-  elementos.precio.value = cancha.precio;
-  elementos.maps.value = cancha.enlaceMaps;
-  elementos.contadorDescripcion.textContent = cancha.descripcion.length;
-
-  document.querySelectorAll('input[name="dias"]').forEach((checkbox) => {
-    checkbox.checked = cancha.disponibilidad.dias.includes(checkbox.value);
-  });
-  Object.entries(cancha.servicios).forEach(([servicio, incluido]) => {
-    document.getElementById(servicio).checked = incluido;
-  });
+  elementos.titulo.value = cancha.nombreCancha ?? "";
+  elementos.descripcion.value = cancha.descripcion ?? "";
+  elementos.categoria.value = cancha.categoria ?? "";
+  if (cancha.horaApertura) elementos.horaInicio.value = horaCorta(cancha.horaApertura);
+  if (cancha.horaCierre) elementos.horaFin.value = horaCorta(cancha.horaCierre);
+  elementos.capacidad.value = cancha.cantidadJugadores ? String(cancha.cantidadJugadores) : "";
+  elementos.ubicacion.value = cancha.ubicacion ?? "";
+  elementos.precio.value = cancha.precio ? String(Math.round(Number(cancha.precio))) : "";
+  elementos.maps.value = cancha.enlaceUbicacion ?? "";
+  elementos.contadorDescripcion.textContent = elementos.descripcion.value.length;
 }
 
 function guardarBorrador() {
@@ -567,22 +567,26 @@ function guardarBorrador() {
   localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(capturarDatosCancha(null)));
 }
 
+// Ignora borradores con el formato anterior (titulo, disponibilidad, servicios...)
 function restaurarBorrador() {
-  const borrador = JSON.parse(localStorage.getItem(CLAVE_BORRADOR));
-  if (borrador) rellenarFormulario(borrador);
-}
-
-function repintarCanchas() {
-  listaCanchas.innerHTML = "";
-  canchas.forEach(mostrarCancha);
-  actualizarContador();
+  try {
+    const borrador = JSON.parse(localStorage.getItem(CLAVE_BORRADOR));
+    if (borrador && typeof borrador.nombreCancha === "string") {
+      rellenarFormulario(borrador);
+    } else {
+      localStorage.removeItem(CLAVE_BORRADOR);
+    }
+  } catch {
+    localStorage.removeItem(CLAVE_BORRADOR);
+  }
 }
 
 async function editarCancha(evento) {
-  if (!evento.target.classList.contains("editar")) return;
+  const boton = evento.target.closest(".editar");
+  if (!boton) return;
 
-  const id = Number(evento.target.dataset.id);
-  const cancha = canchas.find((c) => c.id === id);
+  const id = Number(boton.dataset.id);
+  const cancha = canchas.find((c) => c.idCancha === id);
   if (!cancha) return;
 
   if (idEnEdicion !== null || formularioTieneDatos()) {
@@ -601,23 +605,22 @@ async function editarCancha(evento) {
   limpiarVistaPrevia();
   limpiarValidaciones();
   elementos.imagen.value = "";
+  imagenPreparada = null;
 
   idEnEdicion = id;
-  imagenActual = cancha.imagen;
+  imagenActual = cancha.fotoCancha ?? null;
   rellenarFormulario(cancha);
+  mostrarVistaPrevia(imagenActual);
 
-  elementos.vistaPrevia.src = cancha.imagen;
-  elementos.vistaPrevia.hidden = false;
-  elementos.placeholderImagen.hidden = true;
-
-  botonSubmit.textContent = "Guardar cambios";
+  botonSubmit.innerHTML = CONTENIDO_EDITAR;
   form.scrollIntoView({ behavior: "smooth" });
   elementos.titulo.focus();
 }
+
 function salirDeEdicion() {
   idEnEdicion = null;
   imagenActual = null;
-  botonSubmit.textContent = textoSubmit;
+  botonSubmit.innerHTML = contenidoSubmit;
 }
 
 // Todo lo que debe pasar después de form.reset()
@@ -625,104 +628,83 @@ function limpiarTodo() {
   limpiarVistaPrevia();
   limpiarValidaciones();
   salirDeEdicion();
+  imagenPreparada = null;
   localStorage.removeItem(CLAVE_BORRADOR);
 }
 
-function guardarDesdeFormulario(imagenBase64) {
-  if (idEnEdicion === null) {
-    const cancha = capturarDatosCancha(imagenBase64);
-    canchas.push(cancha);
-    vistasPrevias.set(cancha.id, imagenBase64);
-    guardarCancha();
-    mostrarCancha(cancha);
-  } else {
-    const posicion = canchas.findIndex((c) => c.id === idEnEdicion);
-    if (posicion === -1) return;
-    canchas[posicion] = capturarDatosCancha(imagenBase64, idEnEdicion);
-    vistasPrevias.set(idEnEdicion, imagenBase64);
-    guardarCancha();
-    repintarCanchas();
-  }
-
-  actualizarContador();
-  actualizarCatalogoJson();
-  urlImagenSeleccionada = null;
-  form.reset();
-  limpiarTodo();
+function ponerBotonOcupado(ocupado, texto = "") {
+  botonSubmit.disabled = ocupado;
+  botonSubmit.innerHTML = ocupado
+    ? `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>${texto}`
+    : (idEnEdicion !== null ? CONTENIDO_EDITAR : contenidoSubmit);
 }
-form.addEventListener("submit", async (evento) => {
-  // Evitamos que la página se recargue por defecto al enviar el formulario
-  evento.preventDefault();
 
-  // Ejecutamos las validaciones habituales de texto, imagen y días
+// POST al crear, PUT al editar; después se recarga la lista desde el backend
+async function guardarDesdeFormulario(fotoCancha) {
+  const datos = capturarDatosCancha(fotoCancha);
+  const editando = idEnEdicion !== null;
+
+  ponerBotonOcupado(true, editando ? "Guardando cambios..." : "Agregando cancha...");
+  try {
+    if (editando) {
+      await Api.pedir(`/api/canchas/${idEnEdicion}`, { metodo: "PUT", cuerpo: datos });
+    } else {
+      await Api.pedir("/api/canchas", { metodo: "POST", cuerpo: datos });
+    }
+
+    form.reset();
+    limpiarTodo();
+    await cargarCanchas();
+
+    Swal.fire({
+      icon: "success",
+      title: editando ? "Cancha actualizada" : "Cancha agregada al catálogo",
+      timer: 1600,
+      showConfirmButton: false,
+    });
+  } catch (error) {
+    if (manejarSesionVencida(error)) return;
+    // Si el backend señaló campos concretos se pintan; si no, se avisa en general
+    if (!aplicarErroresBackend(error.campos)) {
+      Swal.fire({ icon: "error", title: "No se pudo guardar la cancha", text: error.message });
+    }
+  } finally {
+    ponerBotonOcupado(false);
+  }
+}
+
+form.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  if (botonSubmit.disabled) return; // evita doble envío
+
   const camposValidos = campos.map(validarCampo).every(Boolean);
   const imagenValida = validarImagen();
-  const diasValidos = validarDias();
 
-  // Si algo falla, detenemos el proceso y enfocamos el primer error
-  if (!camposValidos || !imagenValida || !diasValidos) {
+  if (!camposValidos || !imagenValida) {
     form.querySelector(".is-invalid")?.focus();
     return;
   }
 
-  // Con esto obtenemos el archivo de imagen que selecciono el usuario en el input
   const archivo = elementos.imagen.files[0];
+  let foto = imagenActual; // al editar sin cambiar la foto se conserva la actual
 
   if (archivo) {
-    const imagenBase64 = await leerArchivoBase64(archivo);
-    if (imagenDuplicada(imagenBase64)) {
-      mostrarImagenDuplicada();
+    try {
+      foto = await obtenerImagenPreparada(archivo);
+    } catch {
+      mostrarErrorImagen("No se pudo procesar la imagen. Prueba con otra.");
       elementos.imagen.focus();
       return;
     }
-    guardarDesdeFormulario(imagenBase64);
-  } else {
-    guardarDesdeFormulario(imagenActual); // solo pasa al editar sin cambiar la foto
+    if (imagenDuplicada(foto)) {
+      mostrarErrorImagen(MENSAJE_IMAGEN_DUPLICADA);
+      elementos.imagen.focus();
+      return;
+    }
   }
+
+  await guardarDesdeFormulario(foto);
 });
-
-
-/* form.addEventListener("submit", (evento) => {
-  evento.preventDefault();
-
-  // Se ejecutan todas las validaciones para mostrar los errores de una sola vez.
-  const camposValidos = campos.map(validarCampo).every(Boolean);
-  const imagenValida = validarImagen();
-  const diasValidos = validarDias();
-
-  if (!camposValidos || !imagenValida || !diasValidos) {
-    form.querySelector(".is-invalid")?.focus();
-    return;
-  }
-
-  const cancha = capturarDatosCancha();
-  canchas.push(cancha);
-  vistasPrevias.set(cancha.id, urlImagenSeleccionada);
-
-  mostrarCancha(cancha);
-  actualizarContador();
-  actualizarCatalogoJson();
-
-  // La vista previa queda asociada a la tarjeta; se libera la referencia temporal
-  // del formulario para que el siguiente registro pueda seleccionar otra imagen.
-  urlImagenSeleccionada = null;
-  form.reset();
-  limpiarVistaPrevia();
-  limpiarValidaciones();
-}); */
-
-// Funcion para cargar las canchas guardadas en el navegador al abrir la página
-function cargarCanchasGuardadas() {
-  const canchasGuardadas = JSON.parse(localStorage.getItem(CLAVE_CANCHA)) || [];
-  
-  canchasGuardadas.forEach(cancha => {
-    canchas.push(cancha);
-    vistasPrevias.set(cancha.id, cancha.imagen);
-    mostrarCancha(cancha);
-  });
-  
-  actualizarContador();
-}
 
 form.addEventListener("reset", () => {
   window.setTimeout(limpiarTodo, 0);
@@ -735,6 +717,6 @@ form.addEventListener("input", guardarBorrador);
 form.addEventListener("change", guardarBorrador);
 
 document.addEventListener("DOMContentLoaded", () => {
-  cargarCanchasGuardadas();
+  cargarCanchas();
   restaurarBorrador();
 });

@@ -113,13 +113,23 @@ const Auth = (() => {
         return RUTAS[rol] ?? "index.html";
     }
 
+    // Despues del login:
+    // 1) Si venía de una pagina protegida (ej. reserva.html?cancha=5), vuelve allá
+    // 2) Si no, va a la página de su rol: admin -> admin.html, cliente -> index.html
     function redirigirSegunRol() {
         if (!estaAutenticado()) {
             window.location.href = "login.html";
             return;
         }
-        sessionStorage.removeItem(CLAVE_PENDIENTE);
-        window.location.href = "index.html";
+
+        const pendiente = tomarReservaPendiente();
+        // Solo páginas locales del proyecto ("algo.html" con o sin ?parámetros), nunca otro sitio
+        if (pendiente && /^[\w-]+\.html(\?.*)?$/.test(pendiente)) {
+            window.location.href = pendiente;
+            return;
+        }
+
+        window.location.href = rutaPorRol(obtenerRol());
     }
 
     /* ---------- Guards de página ---------- */
