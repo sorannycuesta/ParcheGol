@@ -19,7 +19,10 @@
     <link rel="stylesheet" href="css/login.css">
 
     <script src="https://kit.fontawesome.com/2b9c7542e8.js" crossorigin="anonymous"></script>
-    <!-- auth.js primero: login.js y el navbar dependen de Auth -->
+    <!-- API y sesión antes que auth.js: login.js y el navbar dependen de Auth -->
+    <script src="js/config.js"></script>
+    <script src="js/sesion.js"></script>
+    <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/main.js" defer></script>
 </head>

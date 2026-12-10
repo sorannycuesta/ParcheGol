@@ -46,6 +46,14 @@ const campos = [
   { el: elementos.confirmarPassword, validar: (valor) => valor !== "" && valor === elementos.password.value },
 ];
 
+// El backend responde con los nombres de sus DTOs; aquí se traducen a los inputs del formulario
+const CAMPOS_BACKEND = {
+  nombreCompleto: elementos.nombre,
+  telefono: elementos.telefono,
+  correo: elementos.email,
+  contrasena: elementos.password,
+};
+
 function mostrarEstadoCampo(campo, correcto) {
   const contenedor = campo.el.closest(".mb-3, .mb-4, .admin-field");
   campo.el.classList.toggle("is-valid", correcto);
@@ -53,9 +61,66 @@ function mostrarEstadoCampo(campo, correcto) {
 
   if (contenedor) {
     contenedor.querySelector(".valid-feedback")?.classList.toggle("d-block", correcto);
-    contenedor.querySelector(".invalid-feedback")?.classList.toggle("d-block", !correcto);
+    const feedback = contenedor.querySelector(".invalid-feedback");
+    feedback?.classList.toggle("d-block", !correcto);
+    if (correcto) restaurarTextoFeedback(feedback);
   }
   return correcto;
+}
+
+// Guarda y restaura el texto original de los mensajes, para no perderlo al mostrar
+// los errores que devuelve el backend.
+function restaurarTextoFeedback(feedback) {
+  if (feedback?.dataset.textoOriginal !== undefined) {
+    feedback.textContent = feedback.dataset.textoOriginal;
+    delete feedback.dataset.textoOriginal;
+  }
+}
+
+function restaurarMensajesCampos() {
+  form.querySelectorAll(".invalid-feedback").forEach(restaurarTextoFeedback);
+}
+
+// Pinta un error por campo y lo asocia al input correspondiente
+function marcarErrorBackend(input, mensaje) {
+  const contenedor = input.closest(".mb-3, .mb-4, .admin-field");
+  if (!contenedor) return;
+  input.classList.remove("is-valid");
+  input.classList.add("is-invalid");
+
+  const feedback = contenedor.querySelector(".invalid-feedback");
+  if (feedback) {
+    if (feedback.dataset.textoOriginal === undefined) {
+      feedback.dataset.textoOriginal = feedback.textContent;
+    }
+    feedback.textContent = mensaje;
+    feedback.classList.add("d-block");
+  }
+}
+
+// Devuelve true si al menos un error del backend quedó asociado a un campo
+function aplicarErroresBackend(campos) {
+  const entradas = Object.entries(campos || {});
+  if (entradas.length === 0) return false;
+
+  let primero = null;
+  entradas.forEach(([nombre, mensaje]) => {
+    const input = CAMPOS_BACKEND[nombre];
+    if (!input) return;
+    marcarErrorBackend(input, mensaje);
+    if (!primero) primero = input;
+  });
+
+  primero?.focus();
+  return Boolean(primero);
+}
+
+function avisarError(mensaje) {
+  if (typeof Swal !== "undefined") {
+    Swal.fire({ icon: "error", title: "No se pudo crear la cuenta", text: mensaje });
+  } else {
+    alert(mensaje);
+  }
 }
 
 function validarCampo(campo) {
@@ -150,6 +215,7 @@ elementos.password.addEventListener("input", (e) => {
 });
 
 function limpiarValidaciones() {
+  restaurarMensajesCampos();
   campos.forEach(({ el }) => {
     el.classList.remove("is-valid", "is-invalid");
     const contenedor = el.closest(".mb-3, .mb-4, .admin-field");
@@ -159,25 +225,18 @@ function limpiarValidaciones() {
   actualizarProgresoPassword("");
 }
 
-// Captura todos los datos del formulario para guardarlos en localStorage
+// Captura los datos con la forma que espera POST /api/auth/registro
 function capturarDatosUsuario() {
   return {
-    id: Date.now(),
-    nombre: elementos.nombre.value.trim(),
+    nombreCompleto: elementos.nombre.value.trim(),
     telefono: elementos.telefono.value.trim(),
-    email: elementos.email.value.trim(),
-    password: elementos.password.value,
-    fechaRegistro: new Date().toISOString(),
+    correo: elementos.email.value.trim(),
+    contrasena: elementos.password.value,
   };
 }
 
-// Auth guarda en la lista de usuarios, asigna rol cliente y rechaza correos repetidos
-function guardarUsuario(usuario) {
-  return Auth.registrarUsuario(usuario);
-}
-
-// Manejo del envío del formulario (igual lógica que admin.js)
-form.addEventListener("submit", (evento) => {
+// Envío: crea la cuenta en el backend y luego inicia sesión automáticamente
+form.addEventListener("submit", async (evento) => {
   evento.preventDefault();
 
   const todosValidos = campos.map(validarCampo).every(Boolean);
@@ -187,34 +246,53 @@ form.addEventListener("submit", (evento) => {
     return;
   }
 
-  const resultado = guardarUsuario(capturarDatosUsuario());
+  const datos = capturarDatosUsuario();
+  const boton = form.querySelector('button[type="submit"]');
+  const contenidoOriginal = boton.innerHTML;
 
-  if (!resultado.ok) {
-    const feedback = elementos.email.closest(".admin-field")?.querySelector(".invalid-feedback");
-    if (feedback) feedback.textContent = resultado.error;
-    mostrarEstadoCampo(campos.find((c) => c.el === elementos.email), false);
-    elementos.email.focus();
-    return;
-  }
+  boton.disabled = true;
+  boton.innerHTML =
+    '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Creando cuenta...';
 
-  form.reset();
-  limpiarValidaciones();
-  
-  if (elementos.password) elementos.password.type = "password";
-  if (elementos.iconoOjo) elementos.iconoOjo.classList.replace("bi-eye-slash", "bi-eye");
+  try {
+    restaurarMensajesCampos();
 
-  if (typeof Swal !== "undefined") {
-    Swal.fire({
-      icon: "success",
-      title: "¡Cuenta creada con éxito!",
-      text: "Ya puedes iniciar sesión.",
-      timer: 2000,
-      timerProgressBar: true,
-      showConfirmButton: false,
-    }).then(() => (window.location.href = "login.html"));
-  } else {
-    alert("¡Cuenta creada con éxito!");
-    window.location.href = "login.html";
+    const registro = await Auth.registrarUsuario(datos);
+    if (!registro.ok) {
+      // Si el backend señaló campos concretos, se pintan; si no, se avisa en general
+      if (!aplicarErroresBackend(registro.campos)) avisarError(registro.error);
+      return;
+    }
+
+    const login = await Auth.iniciarSesion(datos.correo, datos.contrasena);
+    if (!login.ok) {
+      avisarError(
+        `La cuenta se creó, pero no se pudo iniciar sesión: ${login.error}`
+      );
+      return;
+    }
+
+    form.reset();
+    limpiarValidaciones();
+
+    if (elementos.password) elementos.password.type = "password";
+    if (elementos.iconoOjo) elementos.iconoOjo.classList.replace("bi-eye-slash", "bi-eye");
+
+    if (typeof Swal !== "undefined") {
+      Swal.fire({
+        icon: "success",
+        title: "¡Cuenta creada con éxito!",
+        text: "Ya estás dentro de ParcheGol.",
+        timer: 2000,
+        timerProgressBar: true,
+        showConfirmButton: false,
+      }).then(() => (window.location.href = "index.html"));
+    } else {
+      window.location.href = "index.html";
+    }
+  } finally {
+    boton.disabled = false;
+    boton.innerHTML = contenidoOriginal;
   }
 });
 

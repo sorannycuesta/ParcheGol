@@ -5,33 +5,15 @@ const contenedorCatalogo = document.getElementById("contenedorCatalogo");
 const estadoVacio = document.getElementById("estadoVacioCatalogo");
 const contadorCatalogo = document.getElementById("contadorCatalogo");
 
-// Obtiene nombre y teléfono del usuario autenticado cruzando sesionParcheGol con usuariosParcheGol
+// Obtiene nombre y teléfono del usuario autenticado desde la sesión (sessionStorage)
 function obtenerDatosUsuarioAutenticado() {
   try {
-    const sesion = JSON.parse(localStorage.getItem("sesionParcheGol") || "null");
+    const sesion = JSON.parse(sessionStorage.getItem("sesionParcheGol") || "null");
     if (!sesion || typeof sesion !== "object") return {};
 
-    const usuarios = JSON.parse(localStorage.getItem("usuariosParcheGol") || "[]");
-    const registroUsuario = Array.isArray(usuarios)
-      ? usuarios.find(
-          (u) =>
-            (sesion.id && String(u.id) === String(sesion.id)) ||
-            (sesion.email &&
-              String(u.email || "").trim().toLowerCase() ===
-                String(sesion.email).trim().toLowerCase()) ||
-            (sesion.nombre &&
-              String(u.nombre || "").trim().toLowerCase() ===
-                String(sesion.nombre).trim().toLowerCase())
-        )
-      : null;
-
     return {
-      nombreUsuario: String(
-        sesion.nombre || registroUsuario?.nombre || sesion.nombreUsuario || ""
-      ).trim(),
-      telefono: String(
-        sesion.telefono || registroUsuario?.telefono || registroUsuario?.celular || ""
-      ).trim(),
+      nombreUsuario: String(sesion.nombre || sesion.nombreUsuario || "").trim(),
+      telefono: String(sesion.telefono || "").trim(),
     };
   } catch {
     return {};

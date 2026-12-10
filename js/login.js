@@ -1,4 +1,4 @@
-/* login.js - Lógica del formulario de inicio de sesión */
+/* login.js - Inicio de sesión contra el backend */
 Auth.redirigirSiAutenticado();
 
 const formLogin = document.getElementById("formLogin");
@@ -7,6 +7,7 @@ const inputPassword = document.getElementById("password");
 const btnOjo = document.getElementById("togglePassword");
 const iconoOjo = document.getElementById("iconoOjo");
 const mensajeLogin = document.getElementById("mensajeLogin");
+const btnLogin = formLogin.querySelector('button[type="submit"]');
 
 const regexEmail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
@@ -45,7 +46,7 @@ btnOjo.addEventListener("click", () => {
   iconoOjo.classList.toggle("bi-eye-slash", oculta);
 });
 
-formLogin.addEventListener("submit", (evento) => {
+formLogin.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   ocultarError();
 
@@ -56,25 +57,30 @@ formLogin.addEventListener("submit", (evento) => {
     return;
   }
 
-  const resultado = Auth.iniciarSesion(inputEmail.value, inputPassword.value);
+  btnLogin.disabled = true;
+  try {
+    const resultado = await Auth.iniciarSesion(inputEmail.value, inputPassword.value);
 
-  if (!resultado.ok) {
-    mostrarError(resultado.error);
-    inputPassword.value = "";
-    inputPassword.focus();
-    return;
-  }
+    if (!resultado.ok) {
+      mostrarError(resultado.error);
+      inputPassword.value = "";
+      inputPassword.focus();
+      return;
+    }
 
-  const nombre = resultado.sesion.nombre.split(" ")[0];
+    const nombre = String(resultado.sesion.nombre || "").split(" ")[0];
 
-  if (typeof Swal !== "undefined") {
-    Swal.fire({
-      icon: "success",
-      title: `¡Hola, ${nombre}!`,
-      timer: 1200,
-      showConfirmButton: false,
-    }).then(() => Auth.redirigirSegunRol());
-  } else {
-    Auth.redirigirSegunRol();
+    if (typeof Swal !== "undefined") {
+      Swal.fire({
+        icon: "success",
+        title: `¡Hola, ${nombre}!`,
+        timer: 1200,
+        showConfirmButton: false,
+      }).then(() => Auth.redirigirSegunRol());
+    } else {
+      Auth.redirigirSegunRol();
+    }
+  } finally {
+    btnLogin.disabled = false;
   }
 });
