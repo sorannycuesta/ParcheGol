@@ -4,21 +4,22 @@ const CLAVE_SESION = "sesionParcheGol";
 // Rango horario general para franjas de 1 hora (09:00 hasta última franja 20:00 - 21:00)
 const RANGO_HORARIO_RAPIDA = { minimo: "09:00", maximo: "20:00" };
 
-// Lee el objeto de sesión guardado en localStorage o devuelve null si no existe
+// Lee el objeto de sesión guardado en sessionStorage o devuelve null si no existe
 function sesionActual() {
     try {
-        return JSON.parse(localStorage.getItem(CLAVE_SESION));
+        return JSON.parse(sessionStorage.getItem(CLAVE_SESION));
     } catch {
         return null;
     }
 }
 
-// Cierra la sesión activa usando Auth si existe o limpiando el almacenamiento local
+// Cierra la sesión activa usando Auth si existe o limpiando el almacenamiento
 function cerrarSesionGlobal() {
     if (typeof Auth !== "undefined") {
         Auth.cerrarSesion();
     } else {
-        localStorage.removeItem(CLAVE_SESION);
+        sessionStorage.removeItem(CLAVE_SESION);
+        sessionStorage.removeItem("parchegol.token");
         sessionStorage.removeItem("reservaPendienteParcheGol");
         window.location.href = "index.html";
     }

@@ -18,9 +18,8 @@ const CLAVE_CANCHA         = "canchasParcheGol";
 const CLAVE_RESERVA        = "reservas";
 // Clave compartida con catálogo para recibir cancha preseleccionada y datos de reserva rápida
 const CLAVE_PRESELECCION   = "preseleccionReservaParcheGol";
-// Claves de sesión y registro de usuarios definidas en auth.js
+// Claves de sesión definidas en auth.js / sesion.js
 const CLAVE_SESION_USUARIO = "sesionParcheGol";
-const CLAVE_USUARIOS_REG   = "usuariosParcheGol";
 
 // Diccionario para convertir claves booleanas de servicios en etiquetas legibles
 const SERVICIOS_LABEL = {
@@ -122,46 +121,23 @@ function tieneReservaEnMismaHoraMismoDia(fecha, horaInicio, duracionHoras = DURA
   });
 }
 
-// Lee nombre y teléfono del usuario autenticado desde sesionParcheGol y completa el teléfono desde usuariosParcheGol
+// Lee nombre y teléfono del usuario autenticado desde la sesión (sessionStorage)
 function obtenerDatosUsuarioActual() {
   try {
     const rawSesion =
-      localStorage.getItem(CLAVE_SESION_USUARIO) ||
-      sessionStorage.getItem(CLAVE_SESION_USUARIO);
+      sessionStorage.getItem(CLAVE_SESION_USUARIO) ||
+      localStorage.getItem(CLAVE_SESION_USUARIO);
     if (!rawSesion) return { nombreUsuario: "", telefono: "" };
 
     const sesion = JSON.parse(rawSesion);
     const fuente = sesion?.usuario || sesion?.user || sesion || {};
 
-    let nombre = String(
+    const nombre = String(
       fuente.nombre || fuente.nombreUsuario || fuente.usuario || fuente.name || ""
     ).trim();
-    let telefono = String(
+    const telefono = String(
       fuente.telefono || fuente.celular || fuente.phone || fuente.telefonoContacto || ""
     ).trim();
-
-    // Cruza con usuariosParcheGol para obtener el teléfono del usuario registrado
-    const usuarios = JSON.parse(localStorage.getItem(CLAVE_USUARIOS_REG) || "[]");
-    if (Array.isArray(usuarios) && usuarios.length > 0) {
-      const encontrado = usuarios.find(
-        (u) =>
-          (fuente.id && String(u.id) === String(fuente.id)) ||
-          (fuente.email &&
-            String(u.email || "").trim().toLowerCase() ===
-              String(fuente.email).trim().toLowerCase()) ||
-          (nombre &&
-            String(u.nombre || u.nombreUsuario || "").trim().toLowerCase() ===
-              nombre.toLowerCase())
-      );
-      if (encontrado) {
-        nombre = nombre || String(encontrado.nombre || encontrado.nombreUsuario || "").trim();
-        if (!telefono) {
-          telefono = String(
-            encontrado.telefono || encontrado.celular || encontrado.phone || ""
-          ).trim();
-        }
-      }
-    }
 
     return { nombreUsuario: nombre, telefono };
   } catch {
