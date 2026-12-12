@@ -48,6 +48,20 @@ const CAMPOS_BACKEND_RESERVA = {
   horaInicio: horaInicioInput,
 };
 
+// Campo que manda el backend -> texto que se muestra
+const SERVICIOS_CANCHA = {
+  incluyeHidratacion: "Hidratación",
+  incluyePetos: "Petos",
+  incluyeBalones: "Balones",
+};
+
+function serviciosDeCancha(cancha) {
+  return Object.entries(SERVICIOS_CANCHA)
+    .filter(([campo]) => cancha?.[campo])
+    .map(([, texto]) => texto)
+    .join(", ");
+}
+
 const regex = {
   nombre: /^[\p{L}][\p{L}\s.'’\-]{2,59}$/u,
   telefono: /^3\d{9}$/,
@@ -252,9 +266,12 @@ function motivoFranjaOcupada(fecha, horaInicio, idCancha) {
 
   const activasDelDia = reservas.filter((r) => estaActiva(r) && r.fechaReserva === fecha);
 
-  const ocupadaEnCancha = activasDelDia.some(
-    (r) => String(r.idCancha) === String(idCancha) && horaCorta(r.horaInicio) === horaInicio
-  );
+  const ocupadaEnCancha = activasDelDia.some((r) => {
+    if (String(r.idCancha) !== String(idCancha)) return false;
+    const inicio = horaAMinutos(horaCorta(r.horaInicio));
+    const fin = inicio + (Number(r.duracion) || DURACION_FIJA) * 60;
+    return inicioNuevo < fin && finNuevo > inicio;
+  });
   if (ocupadaEnCancha) return "reservada";
 
   // Un cliente no puede tener dos partidos cruzados el mismo día, aunque sea en otra cancha.
@@ -345,11 +362,13 @@ function mostrarInfoCancha(cancha) {
     infoCanchaForm.classList.add("d-none");
     return;
   }
+  const servicios = serviciosDeCancha(cancha);
   const partes = [
     cancha.descripcion,
     `Horario: ${horaCorta(cancha.horaApertura)} - ${horaCorta(cancha.horaCierre)}`,
     cancha.cantidadJugadores ? `Hasta ${cancha.cantidadJugadores} jugadores` : "",
     cancha.ubicacion ? `Ubicación: ${cancha.ubicacion}` : "",
+    servicios ? `Incluye: ${servicios}` : "",
     `${formatearPesos(cancha.precio)} / hora`,
   ].filter(Boolean);
   infoCanchaForm.textContent = partes.join(" · ");
@@ -508,6 +527,8 @@ function crearTarjetaReserva(reserva) {
   const horario = cancha ? `${horaCorta(cancha.horaApertura)} - ${horaCorta(cancha.horaCierre)}` : "";
   const duracion = Number(reserva.duracion) || DURACION_FIJA;
 
+  const servicios = serviciosDeCancha(cancha);
+
   tarjeta.innerHTML = `
     ${foto ? `<img src="${escaparHtml(foto)}" alt="Foto de ${escaparHtml(nombreCancha)}" class="reserva-cancha-img">` : ""}
     <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
@@ -516,6 +537,7 @@ function crearTarjetaReserva(reserva) {
     </div>
     <p class="cancha">Cancha reservada: ${escaparHtml(nombreCancha)}${cancha?.categoria ? ` (${escaparHtml(cancha.categoria)})` : ""}</p>
     ${horario ? `<p class="horario-cancha">Horario de la cancha: ${escaparHtml(horario)}</p>` : ""}
+    ${servicios ? `<p class="servicios-cancha">Incluye: ${escaparHtml(servicios)}</p>` : ""}
     <p class="nombresuario">Nombre del usuario: ${escaparHtml(reserva.nombreUsuario)}</p>
     <p class="telefono">Número de teléfono: ${escaparHtml(reserva.telefono)}</p>
     <p class="fecha">Fecha de reserva: ${escaparHtml(fechaLegible(reserva.fechaReserva))}</p>
