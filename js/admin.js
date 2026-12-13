@@ -64,7 +64,6 @@ const elementos = {
 let canchas = [];
 const vistasPrevias = new Map();
 let urlImagenSeleccionada = null;
-let siguienteId = 1;
 
 const campos = [
   { el: elementos.titulo, validar: (valor) => regex.titulo.test(valor.trim()) },
