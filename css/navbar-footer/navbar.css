@@ -7,15 +7,15 @@
 :root {
     /* Tokens del chrome: reutiliza los del tema cuando está
        cargado y, si no, conserva exactamente los mismos valores. */
-    --nav-accent: var(--admin-cyan, #A2C5AC);
-    --nav-surface: rgba(162, 197, 172, 0.13);
-    --nav-surface-strong: rgba(18, 27, 61, 0.94);
-    --nav-text: var(--admin-text, #D3D5D4);
-    --nav-border: var(--admin-border, rgba(157, 181, 178, 0.3));
+    --nav-accent: var(--admin-cyan, #5FD38A);
+    --nav-surface: rgba(95, 211, 138, 0.13);
+    --nav-surface-strong: rgba(17, 19, 18, 0.94);
+    --nav-text: var(--admin-text, #E7EBE8);
+    --nav-border: var(--admin-border, rgba(143, 217, 168, 0.3));
     --nav-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
     --nav-font: var(--admin-font-text, "Plus Jakarta Sans", sans-serif);
     --nav-font-title: var(--admin-font-title, "Bricolage Grotesque", sans-serif);
-    --nav-icon: rgba(211, 213, 212, 0.72);
+    --nav-icon: rgba(231, 235, 232, 0.72);
 }
 
 html {
@@ -35,7 +35,7 @@ body {
 /* Fondo de prueba: con color liso el blur no se nota */
 .back {
     min-height: 2000px;
-    background: linear-gradient(180deg, #121B3D 0%, #1B264F 35%, #1B264F 65%, #121B3D 100%);
+    background: linear-gradient(180deg, #111312 0%, #1A1D1B 35%, #1A1D1B 65%, #111312 100%);
 }
 
 /* ---------- Contenedor glass ---------- */
@@ -302,7 +302,7 @@ app-navbar {
 
 .oc-link.active {
     color: var(--nav-accent);
-    background-color: rgba(162, 197, 172, 0.15);
+    background-color: rgba(95, 211, 138, 0.15);
 }
 
 .oc-link.active::before {
