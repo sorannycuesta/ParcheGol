@@ -9,28 +9,28 @@
 
 :root {
   /* Paleta del panel de administración */
-  --admin-blue: #1B264F;
-  --admin-blue-dark: #121B3D;
-  --admin-cyan: #A2C5AC;
-  --admin-accent: #9DB5B2;
+  --admin-blue: #1A1D1B;
+  --admin-blue-dark: #111312;
+  --admin-cyan: #5FD38A;
+  --admin-accent: #8FD9A8;
 
-  --admin-text: #D3D5D4;
-  --admin-muted: #878E99;
-  --admin-border: rgba(157, 181, 178, 0.3);
-  --admin-soft: rgba(135, 142, 153, 0.12);
+  --admin-text: #E7EBE8;
+  --admin-muted: #8C948E;
+  --admin-border: rgba(143, 217, 168, 0.3);
+  --admin-soft: rgba(140, 148, 142, 0.12);
 
   --admin-font-title: "Bricolage Grotesque", sans-serif;
   --admin-font-text: "Plus Jakarta Sans", sans-serif;
 
   /* Derivados para este formulario */
-  --pg-fondo: linear-gradient(160deg, #121B3D 0%, #1B264F 55%, #1B264F 100%);
-  --pg-glass: rgba(18, 27, 61, .72);         /* vidrio marino sobre la foto de fondo */
+  --pg-fondo: linear-gradient(160deg, #111312 0%, #1A1D1B 55%, #1A1D1B 100%);
+  --pg-glass: rgba(17, 19, 18, .72);         /* vidrio marino sobre la foto de fondo */
   --pg-glass-blur: blur(16px);
-  --pg-campo: rgba(27, 38, 79, .75);          /* fondo de los inputs */
-  --pg-autofill: #1a244c;                    /* opaco: tapa el fondo claro del autocompletado de Chrome */
-  --pg-foco: rgba(162, 197, 172, .28);
-  --pg-salvia-claro: #C5E0CD;
-  --pg-salvia-profundo: #4f6f69;
+  --pg-campo: rgba(26, 29, 27, .75);          /* fondo de los inputs */
+  --pg-autofill: #1D201E;                    /* opaco: tapa el fondo claro del autocompletado de Chrome */
+  --pg-foco: rgba(95, 211, 138, .28);
+  --pg-salvia-claro: #B6F0C9;
+  --pg-salvia-profundo: #24854B;
   --pg-ok: #8fd9a8;
   --pg-error: #f4978f;
   --pg-aviso: #e8c97d;
@@ -42,9 +42,9 @@ body {
   color: var(--admin-text);
   background:
     linear-gradient(165deg,
-      rgba(18, 27, 61, 0.93) 0%,
-      rgba(27, 38, 79, 0.88) 55%,
-      rgba(18, 27, 61, 0.95) 100%),
+      rgba(0, 0, 0, 0.58) 0%,
+      rgba(0, 0, 0, 0.46) 55%,
+      rgba(0, 0, 0, 0.62) 100%),
     url("../img/img2.webp") center / cover fixed no-repeat;
 }
 
@@ -116,7 +116,7 @@ section.container {
 }
 
 :is(.card-bady, .card-body) .form-control:focus {
-  background-color: rgba(18, 27, 61, .8);
+  background-color: rgba(17, 19, 18, .8);
   color: var(--admin-text);
   border-color: var(--admin-cyan);
   box-shadow: 0 0 0 .25rem var(--pg-foco);
@@ -249,7 +249,7 @@ section.container {
 
 :is(.card-bady, .card-body) .btn.btn-eye:hover,
 :is(.card-bady, .card-body) .btn.btn-eye:active {
-  background-color: rgba(18, 27, 61, .85);
+  background-color: rgba(17, 19, 18, .85);
   color: var(--admin-cyan);
 }
 
@@ -261,7 +261,7 @@ section.container {
 
 /* ---------- Medidor de seguridad ---------- */
 .password-strength-box {
-  background-color: rgba(18, 27, 61, .45);
+  background-color: rgba(17, 19, 18, .45);
   border: 1px solid var(--admin-border);
   border-radius: .65rem;
   padding: .85rem 1rem;
@@ -308,7 +308,7 @@ section.container {
    El JS le pone bg-danger / bg-warning / bg-success de Bootstrap */
 .strength-progress {
   height: 6px;
-  background-color: rgba(135, 142, 153, .25);
+  background-color: rgba(140, 148, 142, .25);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -385,7 +385,7 @@ section.container {
   border-radius: 9px;
   color: var(--admin-blue-dark);
   background: linear-gradient(90deg, var(--admin-cyan) 0%, var(--admin-accent) 100%);
-  box-shadow: 0 6px 20px rgba(8, 12, 32, .4);
+  box-shadow: 0 6px 20px rgba(6, 7, 6, .4);
   transition: color .25s ease, box-shadow .25s ease;
 }
 
@@ -408,7 +408,7 @@ section.container {
 :is(.card-bady, .card-body) .btn.btn-primary:active {
   background: linear-gradient(90deg, var(--admin-cyan) 0%, var(--admin-accent) 100%);
   color: #f1f3f2;
-  box-shadow: 0 0 22px rgba(162, 197, 172, .35);
+  box-shadow: 0 0 22px rgba(95, 211, 138, .35);
 }
 
 :is(.card-bady, .card-body) .btn.admin-submit-btn:hover::before,

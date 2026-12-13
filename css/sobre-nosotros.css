@@ -5,24 +5,24 @@
 ======================================== */
 :root {
     /* Paleta oficial (se apoya en el tema compartido) */
-    --color-1: var(--admin-blue-dark, #121B3D);   /* fondos oscuros */
-    --color-2: var(--admin-cyan, #A2C5AC);        /* acentos, íconos, líneas */
-    --color-3: var(--admin-text, #D3D5D4);        /* texto sobre oscuro, logo */
-    --color-4: var(--admin-cyan, #A2C5AC);        /* botones principales */
-    --color-5: var(--admin-blue, #1B264F);        /* hover de botones, bloques */
+    --color-1: var(--admin-blue-dark, #111312);   /* fondos oscuros */
+    --color-2: var(--admin-cyan, #5FD38A);        /* acentos, íconos, líneas */
+    --color-3: var(--admin-text, #E7EBE8);        /* texto sobre oscuro, logo */
+    --color-4: var(--admin-cyan, #5FD38A);        /* botones principales */
+    --color-5: var(--admin-blue, #1A1D1B);        /* hover de botones, bloques */
 
     /* Superficies */
-    --fondo-noche: #121B3D;
-    --fondo-noche-alt: #1B264F;
-    --tarjeta-noche: var(--admin-soft, rgba(135, 142, 153, 0.12));
-    --tarjeta-noche-solida: rgba(27, 38, 79, 0.78);
-    --borde-noche: var(--admin-border, rgba(157, 181, 178, 0.3));
-    --texto-claro: var(--admin-text, #D3D5D4);
+    --fondo-noche: #111312;
+    --fondo-noche-alt: #1A1D1B;
+    --tarjeta-noche: var(--admin-soft, rgba(140, 148, 142, 0.12));
+    --tarjeta-noche-solida: rgba(26, 29, 27, 0.78);
+    --borde-noche: var(--admin-border, rgba(143, 217, 168, 0.3));
+    --texto-claro: var(--admin-text, #E7EBE8);
 
     /* Derivados */
-    --color-suave: rgba(162, 197, 172, 0.12);
-    --color-texto: var(--admin-text, #D3D5D4);
-    --color-borde: var(--admin-border, rgba(157, 181, 178, 0.3));
+    --color-suave: rgba(95, 211, 138, 0.12);
+    --color-texto: var(--admin-text, #E7EBE8);
+    --color-borde: var(--admin-border, rgba(143, 217, 168, 0.3));
 
     /* Tipografía */
     --fuente-titulos: var(--admin-font-title, "Bricolage Grotesque", sans-serif);
@@ -65,9 +65,9 @@ body.pg-theme {
     line-height: 1.5;
     background:
         linear-gradient(165deg,
-            rgba(18, 27, 61, 0.91) 0%,
-            rgba(27, 38, 79, 0.84) 55%,
-            rgba(18, 27, 61, 0.94) 100%),
+            rgba(0, 0, 0, 0.58) 0%,
+            rgba(0, 0, 0, 0.46) 55%,
+            rgba(0, 0, 0, 0.62) 100%),
         url("../img/img3.webp") center / cover fixed no-repeat;
     color: var(--texto-claro);
 }
@@ -146,7 +146,7 @@ main {
 }
 
 .seccion-suave {
-    background-color: rgba(135, 142, 153, 0.08);
+    background-color: rgba(140, 148, 142, 0.08);
     border-block: 1px solid var(--borde-noche);
 }
 
@@ -160,7 +160,7 @@ main {
 
 .encabezado-seccion p {
     margin-bottom: 0;
-    color: var(--admin-muted, #878E99);
+    color: var(--admin-muted, #8C948E);
 }
 
 .encabezado-con-controles {
@@ -180,8 +180,8 @@ main {
     min-height: var(--altura-banner);
     /* Banner solo con colores, sin fotografía */
     background:
-        radial-gradient(circle at 88% 18%, rgba(162, 197, 172, 0.18), transparent 52%),
-        linear-gradient(105deg, #121B3D 0%, #1B264F 55%, #121B3D 100%);
+        radial-gradient(circle at 88% 18%, rgba(95, 211, 138, 0.18), transparent 52%),
+        linear-gradient(105deg, #111312 0%, #1A1D1B 55%, #111312 100%);
     border-bottom: 1px solid var(--borde-noche);
 }
 
@@ -201,7 +201,7 @@ main {
     padding: var(--esp-1) var(--esp-2);
     border: 1px solid var(--borde-noche);
     border-radius: var(--radio-boton);
-    background-color: rgba(162, 197, 172, 0.16);
+    background-color: rgba(95, 211, 138, 0.16);
     color: var(--color-2);
     font-size: 14px;
     font-weight: 600;
@@ -234,7 +234,7 @@ main {
 .hero-texto {
     max-width: var(--ancho-texto);
     margin-bottom: 0;
-    color: rgba(211, 213, 212, 0.9);
+    color: rgba(231, 235, 232, 0.9);
 }
 
 /* El logo nuevo es claro: necesita un panel oscuro para leerse */
@@ -245,10 +245,10 @@ main {
     min-height: 240px;
     padding: var(--esp-3);
     border-radius: var(--radio-tarjeta);
-    background-color: rgba(18, 27, 61, 0.55);
+    background-color: rgba(17, 19, 18, 0.55);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-    border: 1px solid rgba(162, 197, 172, 0.55);
+    border: 1px solid rgba(95, 211, 138, 0.55);
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
 }
 
@@ -295,14 +295,14 @@ main {
 }
 
 .tarjeta-mision .tarjeta-icono {
-    background-color: rgba(162, 197, 172, 0.16);
+    background-color: rgba(95, 211, 138, 0.16);
     color: var(--color-2);
 }
 
 /* Visión: bloque con acento salvia, para que siga destacando */
 .tarjeta-vision {
-    background: linear-gradient(135deg, rgba(162, 197, 172, 0.2) 0%, rgba(27, 38, 79, 0.72) 100%);
-    border: 1px solid rgba(162, 197, 172, 0.45);
+    background: linear-gradient(135deg, rgba(95, 211, 138, 0.2) 0%, rgba(26, 29, 27, 0.72) 100%);
+    border: 1px solid rgba(95, 211, 138, 0.45);
     box-shadow: var(--sombra);
 }
 
@@ -311,11 +311,11 @@ main {
 }
 
 .tarjeta-vision p {
-    color: rgba(211, 213, 212, 0.92);
+    color: rgba(231, 235, 232, 0.92);
 }
 
 .tarjeta-vision .tarjeta-icono {
-    background-color: rgba(162, 197, 172, 0.22);
+    background-color: rgba(95, 211, 138, 0.22);
     color: var(--color-2);
 }
 
@@ -337,7 +337,7 @@ main {
 
 .valor:hover {
     transform: translateY(-4px);
-    border-color: rgba(162, 197, 172, 0.55);
+    border-color: rgba(95, 211, 138, 0.55);
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
 }
 
@@ -349,7 +349,7 @@ main {
     font-size: 20px;
     font-weight: 700;
     line-height: 1.2;
-    color: rgba(162, 197, 172, 0.5);
+    color: rgba(95, 211, 138, 0.5);
 }
 
 .valor-icono {
@@ -359,7 +359,7 @@ main {
     width: 48px;
     height: 48px;
     border-radius: var(--radio-boton);
-    background-color: rgba(162, 197, 172, 0.16);
+    background-color: rgba(95, 211, 138, 0.16);
     color: var(--color-2);
     font-size: 24px;
     margin-bottom: var(--esp-2);
@@ -372,7 +372,7 @@ main {
 
 .valor p {
     margin-bottom: 0;
-    color: var(--admin-muted, #878E99);
+    color: var(--admin-muted, #8C948E);
 }
 
 /* ========================================
@@ -382,7 +382,7 @@ main {
 ======================================== */
 /* Esta sección vuelve al fondo plano del tema, sin fotografía */
 #equipo {
-    background: linear-gradient(160deg, #121B3D 0%, #1B264F 60%, #1B264F 100%);
+    background: linear-gradient(160deg, #111312 0%, #1A1D1B 60%, #1A1D1B 100%);
 }
 
 .controles-carrusel {
@@ -464,8 +464,8 @@ main {
 
 .miembro.activo {
     cursor: default;
-    background-color:  rgba(27, 38, 79, 1);
-    border-color: rgba(162, 197, 172, 0.55);
+    background-color:  rgba(26, 29, 27, 1);
+    border-color: rgba(95, 211, 138, 0.55);
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
 }
 
@@ -511,7 +511,7 @@ main {
     font-size: 14px;
     line-height: 1.5;
     margin-bottom: var(--esp-2);
-    color: var(--admin-muted, #878E99);
+    color: var(--admin-muted, #8C948E);
 }
 
 /* Botón: relleno 12×24, alto mínimo 44, esquinas 9 */
@@ -535,7 +535,7 @@ main {
 }
 
 .miembro-enlace:hover {
-    background-color: var(--admin-accent, #9DB5B2);
+    background-color: var(--admin-accent, #8FD9A8);
     color: var(--fondo-noche);
 }
 
@@ -558,7 +558,7 @@ main {
     padding: 0;
     border: 0;
     border-radius: 999px;
-    background-color: rgba(211, 213, 212, 0.25);
+    background-color: rgba(231, 235, 232, 0.25);
     transition: width 0.3s ease, background-color 0.3s ease;
 }
 
@@ -627,3 +627,15 @@ main {
         transition: none;
     }
 }
+
+/* ===== Juego de colores por secciones (paleta nueva) ===== */
+/* Nuestra esencia: sección clara */
+.seccion-suave { background: #F2F4EF !important; }
+.seccion-suave .encabezado-seccion h2 { color: #141815 !important; }
+.seccion-suave .encabezado-seccion p { color: #4B544D !important; }
+.seccion-suave .valor { background: #FFFFFF !important; border: 1px solid rgba(20, 24, 21, 0.08) !important; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06) !important; }
+.seccion-suave .valor h3 { color: #141815 !important; }
+.seccion-suave .valor p { color: #4B544D !important; }
+.seccion-suave .valor-icono, .seccion-suave .valor-numero { color: #1C7F45 !important; }
+/* Equipo: sección profunda de color */
+#equipo { background: #0F3A24 !important; }

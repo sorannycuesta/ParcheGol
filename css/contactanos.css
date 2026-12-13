@@ -1,15 +1,15 @@
 :root {
     /* Paleta oficial (se apoya en el tema compartido) */
-    --color-1: var(--admin-blue-dark, #121B3D); /* fondos oscuros */
-    --color-2: var(--admin-cyan, #A2C5AC);      /* acentos, íconos, líneas */
-    --color-3: var(--admin-text, #D3D5D4);      /* texto sobre oscuro */
-    --color-4: var(--admin-cyan, #A2C5AC);      /* botones principales, enlaces */
-    --color-5: var(--admin-blue, #1B264F);      /* hover de botones, bloques */
+    --color-1: var(--admin-blue-dark, #111312); /* fondos oscuros */
+    --color-2: var(--admin-cyan, #5FD38A);      /* acentos, íconos, líneas */
+    --color-3: var(--admin-text, #E7EBE8);      /* texto sobre oscuro */
+    --color-4: var(--admin-cyan, #5FD38A);      /* botones principales, enlaces */
+    --color-5: var(--admin-blue, #1A1D1B);      /* hover de botones, bloques */
 
     /* Derivados */
-    --color-suave: rgba(162, 197, 172, 0.12);
-    --color-texto: var(--admin-text, #D3D5D4);
-    --color-borde: var(--admin-border, rgba(157, 181, 178, 0.3));
+    --color-suave: rgba(95, 211, 138, 0.12);
+    --color-texto: var(--admin-text, #E7EBE8);
+    --color-borde: var(--admin-border, rgba(143, 217, 168, 0.3));
 
     /* Tipografía */
     --fuente-titulos: var(--admin-font-title, "Bricolage Grotesque", sans-serif);
@@ -49,9 +49,9 @@ body.pg-theme {
     line-height: 1.5;
     background:
         linear-gradient(165deg,
-            rgba(18, 27, 61, 0.86) 0%,
-            rgba(27, 38, 79, 0.76) 55%,
-            rgba(18, 27, 61, 0.9) 100%),
+            rgba(0, 0, 0, 0.58) 0%,
+            rgba(0, 0, 0, 0.46) 55%,
+            rgba(0, 0, 0, 0.62) 100%),
         url("../img/img1.webp") center / cover fixed no-repeat;
     color: var(--color-texto);
 }
@@ -68,8 +68,8 @@ body.pg-theme {
     padding: var(--esp-4) max(24px, 8vw);
     /* Banner solo con colores: la foto queda únicamente en el fondo de la página */
     background:
-        radial-gradient(circle at 88% 18%, rgba(162, 197, 172, 0.18), transparent 52%),
-        linear-gradient(105deg, #121B3D 0%, #1B264F 55%, #121B3D 100%);
+        radial-gradient(circle at 88% 18%, rgba(95, 211, 138, 0.18), transparent 52%),
+        linear-gradient(105deg, #111312 0%, #1A1D1B 55%, #111312 100%);
     border-bottom: 1px solid var(--color-borde);
 }
 
@@ -84,7 +84,7 @@ body.pg-theme {
     padding: 8px 14px;
     border: 1px solid var(--color-borde);
     border-radius: 50px;
-    background-color: rgba(162, 197, 172, 0.16);
+    background-color: rgba(95, 211, 138, 0.16);
     color: var(--color-2);
     font-size: 0.8rem;
     font-weight: 700;
@@ -145,8 +145,8 @@ body.pg-theme {
 
 .banner-boton:hover,
 .banner-boton:focus-visible {
-    background-color: var(--admin-accent, #9DB5B2);
-    border-color: var(--admin-accent, #9DB5B2);
+    background-color: var(--admin-accent, #8FD9A8);
+    border-color: var(--admin-accent, #8FD9A8);
     color: var(--color-1);
     transform: translateY(-1px);
 }
@@ -170,7 +170,7 @@ body.pg-theme {
 ======================================== */
 /* Mantiene la tarjeta del tema aunque el HTML use border-primary / rounded-5 */
 .form-custom.card {
-    background-color: rgba(18, 27, 61, 0.78);
+    background-color: rgba(17, 19, 18, 0.78);
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
     border: 1px solid var(--color-borde) !important;
@@ -184,7 +184,7 @@ body.pg-theme {
 }
 
 .form-custom .input-group {
-    background-color: rgba(27, 38, 79, 0.75);
+    background-color: rgba(26, 29, 27, 0.75);
     border: 1px solid var(--color-borde) !important;
     border-radius: var(--radio-boton) !important;
 }
@@ -192,7 +192,7 @@ body.pg-theme {
 .form-custom .input-group-text.bg-white {
     background-color: transparent !important;
     border: 0 !important;
-    color: var(--admin-muted, #878E99) !important;
+    color: var(--admin-muted, #8C948E) !important;
 }
 
 .form-custom .form-control {
@@ -206,7 +206,7 @@ body.pg-theme {
 }
 
 .form-custom .form-control::placeholder {
-    color: var(--admin-muted, #878E99);
+    color: var(--admin-muted, #8C948E);
 }
 
 .form-custom .form-control:focus {
@@ -242,7 +242,7 @@ body.pg-theme {
    4. ACORDEÓN DE PREGUNTAS FRECUENTES
 ======================================== */
 .accordion-item {
-    background-color: rgba(135, 142, 153, 0.12);
+    background-color: rgba(140, 148, 142, 0.12);
     border: 1px solid var(--color-borde);
     border-radius: 12px !important;
     overflow: hidden;
@@ -254,19 +254,19 @@ body.pg-theme {
 }
 
 .btn-acc {
-    background: rgba(27, 38, 79, 0.75);
+    background: rgba(26, 29, 27, 0.75);
     color: var(--color-texto);
     font-weight: 600;
 }
 
 .btn-acc:not(.collapsed) {
     color: var(--color-3);
-    background: rgba(162, 197, 172, 0.16);
+    background: rgba(95, 211, 138, 0.16);
 }
 
 .accordion-button:focus {
     border-color: var(--color-2);
-    box-shadow: 0 0 0 0.2rem rgba(162, 197, 172, 0.17);
+    box-shadow: 0 0 0 0.2rem rgba(95, 211, 138, 0.17);
 }
 
 .accordion-button::after {
@@ -295,3 +295,12 @@ body.pg-theme {
 .input-group:has(.is-invalid)+.invalid-feedback {
     display: block;
 }
+
+/* ===== Juego de colores por secciones (paleta nueva) ===== */
+/* Preguntas frecuentes: sección clara de borde a borde */
+.section-ac { background: #F2F4EF; box-shadow: 0 0 0 100vmax #F2F4EF; clip-path: inset(0 -100vmax); padding-top: 48px; padding-bottom: 48px; margin-bottom: 0 !important; }
+body.pg-theme .section-ac h2 { color: #141815 !important; }
+.section-ac .accordion-item { background: #FFFFFF !important; border: 1px solid rgba(20, 24, 21, 0.08) !important; }
+.section-ac .accordion-button { background: #FFFFFF !important; color: #141815 !important; }
+.section-ac .accordion-button:not(.collapsed) { background: #5FD38A !important; color: #141815 !important; }
+.section-ac .accordion-body { background: #FFFFFF !important; color: #4B544D !important; }
